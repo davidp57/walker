@@ -5,6 +5,8 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.16.1] - 2026-12-02
+
 ### Fixed
 
 - **Picking a code no longer brings back an old comment.** Choosing a code + activity used to fill
@@ -12,6 +14,11 @@ All notable changes to Walker are documented here. Format loosely follows
   you picked the same code, because the cleared entry was simply skipped. Picking a code now leaves
   the description as it is; your past comments stay one click away in the Timer bar's comment
   suggestions.
+
+### Security
+
+- **Frontend dependencies updated**, including the HTML sanitizer DOMPurify (3.4.11 → 3.4.17), Vite and
+  Vitest. No behavior change.
 
 ## [1.16.0] - 2026-09-03
 
