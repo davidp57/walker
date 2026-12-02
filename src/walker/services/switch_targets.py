@@ -80,7 +80,7 @@ def _recent_pairs(session: Session, user_id: int) -> list[tuple[int, str]]:
         .order_by(func.max(Entry.date).desc(), func.max(Entry.start_minute).desc())
         .limit(_RANKED_DEPTH)
     ).all()
-    return [(row[0], row[1]) for row in rows]
+    return [(row[0], row[1]) for row in rows if row[0] is not None and row[1] is not None]
 
 
 def switch_targets(
