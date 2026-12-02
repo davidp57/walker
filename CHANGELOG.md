@@ -5,6 +5,14 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Picking a code no longer brings back an old comment.** Choosing a code + activity used to fill
+  the description with the last comment used on that pair. Clear it, and it came back the next time
+  you picked the same code, because the cleared entry was simply skipped. Picking a code now leaves
+  the description as it is; your past comments stay one click away in the Timer bar's comment
+  suggestions.
+
 ## [1.16.0] - 2026-09-03
 
 ### Added

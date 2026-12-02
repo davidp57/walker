@@ -52,7 +52,7 @@ import {
   writeCachedThemePreference,
 } from './lib/theme'
 import { shouldRetagInPlace } from './lib/timer'
-import { lastDescriptionFor, soleActivity } from './lib/tasks'
+import { soleActivity } from './lib/tasks'
 import { describeDue } from './lib/dueDate'
 import { ToastProvider } from './lib/toast'
 import type { CodeSweep, OrphanedCode } from './lib/api'
@@ -1772,33 +1772,15 @@ function AppInner() {
             // This picker always chooses an activity (never code-only, BIZ-037); the guard narrows
             // `activity` to a string for the entry/timer paths below.
             if (activity === undefined) return
-            // Prefill from the last comment used on this code (real or virtual) + activity, when one
-            // exists (BIZ-013) — otherwise leave the description as it was.
-            const lastDescription = lastDescriptionFor(entries, codeId, activity)
+            // Picking a code never touches the description: an auto-prefilled past comment came back
+            // even after the user had cleared it. Past comments stay one click away in the
+            // description suggestions.
             if (picker.target === 'timer') {
               pickTask(codeId, activity)
-              if (lastDescription !== null) {
-                // Written to the Entry too (below), so the buffer is mirroring, not user-typed.
-                descriptionTouched.current = false
-                setDraft((d) => ({ ...d, description: lastDescription }))
-                if (running) {
-                  apiPatchEntry(running.id, { description: lastDescription })
-                    .then(reload)
-                    .catch((err: unknown) =>
-                      notifyError(errorMessage(err, 'Could not save the entry.')),
-                    )
-                }
-              }
             } else if (picker.target === 'new') {
-              setAddDraft((d) =>
-                d ? { ...d, codeId, activity, description: lastDescription ?? d.description } : d,
-              )
+              setAddDraft((d) => (d ? { ...d, codeId, activity } : d))
             } else {
-              apiPatchEntry(picker.target, {
-                codeId,
-                activity,
-                ...(lastDescription !== null ? { description: lastDescription } : {}),
-              })
+              apiPatchEntry(picker.target, { codeId, activity })
                 .then(reload)
                 .catch((err: unknown) =>
                   notifyError(errorMessage(err, 'Could not save the entry.')),
