@@ -150,7 +150,9 @@ describe('App — tracking on a virtual code (BIZ-013)', () => {
     )
   })
 
-  it('prefills the description with the last comment used for that code + activity', async () => {
+  it('picking a code + activity does not bring back a past comment on that code', async () => {
+    // Reported by David: the last comment came back each time the code was picked, even after it
+    // had been cleared. Picking a code must leave the description alone.
     const priorEntry: Entry = {
       id: '9',
       date: '2026-06-20',
@@ -165,7 +167,6 @@ describe('App — tracking on a virtual code (BIZ-013)', () => {
       ...uncategorizedEntry,
       codeId: virtualCode.id,
       activity: 'Bug fixing',
-      description: priorEntry.description,
     })
 
     render(<App />)
@@ -175,11 +176,46 @@ describe('App — tracking on a virtual code (BIZ-013)', () => {
     fireEvent.click(activityButtons[1])
 
     await waitFor(() =>
-      expect(patchEntry).toHaveBeenCalledWith(
-        uncategorizedEntry.id,
-        expect.objectContaining({ description: 'Filled in Workday contact details' }),
-      ),
+      expect(patchEntry).toHaveBeenCalledWith(uncategorizedEntry.id, {
+        codeId: virtualCode.id,
+        activity: 'Bug fixing',
+      }),
     )
+  })
+
+  it('changing the running Timer code keeps its description as it is', async () => {
+    const running: Entry = { ...uncategorizedEntry, id: '31', date: TODAY_ISO, end: null }
+    const priorEntry: Entry = {
+      id: '9',
+      date: '2026-06-20',
+      start: 540,
+      end: 600,
+      codeId: virtualCode.id,
+      activity: 'Bug fixing',
+      description: 'Filled in Workday contact details',
+    }
+    mockBaseApi([realCode, virtualCode], [running, priorEntry])
+    const patchEntry = vi
+      .spyOn(api, 'patchEntry')
+      .mockResolvedValue({ ...running, codeId: virtualCode.id, activity: 'Bug fixing' })
+
+    const { container } = render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+
+    await act(async () => {})
+    fireEvent.keyDown(window, { key: 'k', ctrlKey: true })
+    await screen.findByText('Change code')
+    const picker = container.querySelector('.wk-modal--picker') as HTMLElement
+    fireEvent.click(within(picker).getAllByText('Bug fixing')[1])
+
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith(running.id, {
+        codeId: virtualCode.id,
+        activity: 'Bug fixing',
+      }),
+    )
+    expect(patchEntry.mock.calls.filter(([, patch]) => 'description' in patch)).toEqual([])
+    expect(input).toHaveValue('')
   })
 
   it('creates a virtual code on the fly from the picker and reopens the picker to use it', async () => {
@@ -956,9 +992,9 @@ describe('App — the running entry owns its categorization (BIZ-085)', () => {
   })
 
   it('stopping does not blank a description written from another surface', async () => {
-    // Found while verifying in the browser: categorizing from the Activity list also prefills the
-    // description (BIZ-013). The bar's buffer knows nothing about it, so a "push if it differs" rule
-    // would blank it on Stop — the same data loss, just moved to another field.
+    // Found while verifying in the browser: a description can be written onto the running entry from
+    // another surface (the Activity list). The bar's buffer knows nothing about it, so a "push if it
+    // differs" rule would blank it on Stop — the same data loss, just moved to another field.
     const withDescription: Entry = { ...runningCategorized, description: 'from the list' }
     mockBaseApi([realCode], [withDescription])
     const patchEntry = mockLiveEntries([withDescription])
