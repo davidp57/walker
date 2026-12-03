@@ -537,6 +537,8 @@ function AppInner() {
   // guessing wrong destroys data in one direction or the other — a stale buffer blanking a description
   // set from the Activity list, or a reload wiping what is half-typed (BIZ-085).
   const descriptionTouched = useRef(false)
+  // The text last typed on the bar, read when a save resolves — the user may keep typing meanwhile.
+  const typedDescription = useRef('')
   const resetDraft = (next: TimerDraft) => {
     descriptionTouched.current = false
     setDraft(next)
@@ -585,6 +587,20 @@ function AppInner() {
     descriptionTouched.current
       ? apiPatchEntry(entry.id, { description: draft.description })
       : Promise.resolve()
+  // Enter on the bar while running: write the typed description onto the running Entry now, so the
+  // Activity list shows it without waiting for Stop. Once saved, the bar mirrors the Entry again —
+  // unless the user kept typing while the save was in flight, in which case their newer text still
+  // wins. A failed save leaves the bar's text in charge, so Stop still carries it (BIZ-085).
+  const saveDescriptionNow = () => {
+    if (!running || !descriptionTouched.current) return
+    const sent = draft.description
+    apiPatchEntry(running.id, { description: sent })
+      .then(() => {
+        if (typedDescription.current === sent) descriptionTouched.current = false
+        return reload()
+      })
+      .catch((err: unknown) => notifyError(errorMessage(err, 'Could not save the description.')))
+  }
   const stopTimer = () => {
     if (!running) return
     saveRunningDescription(running)
@@ -1379,6 +1395,7 @@ function AppInner() {
       onDescriptionChange={(v) => {
         // From here on the bar's text wins over the stored one, until the segment closes (BIZ-085).
         descriptionTouched.current = true
+        typedDescription.current = v
         setDraft((d) => ({ ...d, description: v }))
       }}
       onStart={startTimer}
@@ -1386,6 +1403,7 @@ function AppInner() {
       onCancel={cancelTimer}
       onSwitchTask={() => setPicker({ target: 'timer', at: momentNow() })}
       onSubmitDescription={() => startTimer()}
+      onSaveDescription={saveDescriptionNow}
       taskId={running?.taskId ?? null}
       onComplete={completeTimer}
       onInsertBreak={running ? () => setBreakTarget(running) : undefined}

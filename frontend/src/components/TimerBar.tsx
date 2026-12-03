@@ -24,8 +24,11 @@ interface TimerBarProps {
   startMinute?: number | null // start of the running entry (minutes since midnight)
   onEditStart?: (minute: number) => void // adjust the running timer's start time
   // Enter in the description field (BIZ-009): starts a Timer carrying the typed description.
-  // Only fires while stopped — Enter while running is a no-op (avoids a phantom double-start).
+  // Only fires while stopped — while running, Enter saves instead (`onSaveDescription`).
   onSubmitDescription?: () => void
+  // Enter in the description field while running: writes the typed description onto the running
+  // Entry now, rather than waiting for Stop.
+  onSaveDescription?: () => void
   // The running entry's linked Task id, if any (BIZ-023) — when set, Stop splits into Stop |
   // Complete. `null`/`undefined` while stopped or when the running entry carries no Task.
   taskId?: string | null
@@ -53,6 +56,7 @@ export function TimerBar({
   startMinute,
   onEditStart,
   onSubmitDescription,
+  onSaveDescription,
   taskId,
   onComplete,
   onInsertBreak,
@@ -131,7 +135,9 @@ export function TimerBar({
           onFocus={() => setFocused(true)}
           onBlur={() => window.setTimeout(() => setFocused(false), 150)}
           onKeyDown={(e) => {
-            if (e.key === 'Enter' && !running) onSubmitDescription?.()
+            if (e.key !== 'Enter') return
+            if (running) onSaveDescription?.()
+            else onSubmitDescription?.()
           }}
         />
         {showSuggestions && (

@@ -63,6 +63,42 @@ describe('TimerBar — Enter-to-start (BIZ-009)', () => {
     expect(onSubmitDescription).not.toHaveBeenCalled()
   })
 
+  it('saves the description onto the running entry on Enter while running', () => {
+    const onSaveDescription = vi.fn()
+    render(
+      <TimerBar
+        {...baseProps}
+        running
+        description="New product assessment"
+        onSaveDescription={onSaveDescription}
+      />,
+    )
+
+    const input = screen.getByPlaceholderText('What are you working on?')
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(onSaveDescription).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not save on Enter while stopped — Enter starts instead', () => {
+    const onSaveDescription = vi.fn()
+    const onSubmitDescription = vi.fn()
+    render(
+      <TimerBar
+        {...baseProps}
+        description="writing spec"
+        onSubmitDescription={onSubmitDescription}
+        onSaveDescription={onSaveDescription}
+      />,
+    )
+
+    const input = screen.getByPlaceholderText('What are you working on?')
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    expect(onSaveDescription).not.toHaveBeenCalled()
+    expect(onSubmitDescription).toHaveBeenCalledTimes(1)
+  })
+
   it('ignores other keys', () => {
     const onSubmitDescription = vi.fn()
     render(<TimerBar {...baseProps} onSubmitDescription={onSubmitDescription} />)
