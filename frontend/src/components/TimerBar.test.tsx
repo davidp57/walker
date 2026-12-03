@@ -80,6 +80,26 @@ describe('TimerBar — Enter-to-start (BIZ-009)', () => {
     expect(onSaveDescription).toHaveBeenCalledTimes(1)
   })
 
+  it('saves the description when the field loses focus while running', () => {
+    const onSaveDescription = vi.fn()
+    render(
+      <TimerBar {...baseProps} running description="x" onSaveDescription={onSaveDescription} />,
+    )
+
+    fireEvent.blur(screen.getByPlaceholderText('What are you working on?'))
+
+    expect(onSaveDescription).toHaveBeenCalledTimes(1)
+  })
+
+  it('does not save on blur while stopped', () => {
+    const onSaveDescription = vi.fn()
+    render(<TimerBar {...baseProps} description="x" onSaveDescription={onSaveDescription} />)
+
+    fireEvent.blur(screen.getByPlaceholderText('What are you working on?'))
+
+    expect(onSaveDescription).not.toHaveBeenCalled()
+  })
+
   it('does not save on Enter while stopped — Enter starts instead', () => {
     const onSaveDescription = vi.fn()
     const onSubmitDescription = vi.fn()

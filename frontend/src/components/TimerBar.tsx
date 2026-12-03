@@ -27,7 +27,8 @@ interface TimerBarProps {
   // Only fires while stopped — while running, Enter saves instead (`onSaveDescription`).
   onSubmitDescription?: () => void
   // Enter in the description field while running: writes the typed description onto the running
-  // Entry now, rather than waiting for Stop.
+  // Entry now, rather than waiting for Stop. Also fired when the field loses focus while running.
+  // A suggestion click keeps the focus (mousedown is prevented), so it never triggers this.
   onSaveDescription?: () => void
   // The running entry's linked Task id, if any (BIZ-023) — when set, Stop splits into Stop |
   // Complete. `null`/`undefined` while stopped or when the running entry carries no Task.
@@ -133,7 +134,10 @@ export function TimerBar({
           placeholder="What are you working on?"
           onChange={(e) => onDescriptionChange(e.target.value)}
           onFocus={() => setFocused(true)}
-          onBlur={() => window.setTimeout(() => setFocused(false), 150)}
+          onBlur={() => {
+            window.setTimeout(() => setFocused(false), 150)
+            if (running) onSaveDescription?.()
+          }}
           onKeyDown={(e) => {
             if (e.key !== 'Enter') return
             if (running) onSaveDescription?.()
