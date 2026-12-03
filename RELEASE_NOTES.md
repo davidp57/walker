@@ -1,20 +1,14 @@
-# Walker 1.16.1 — picking a code leaves your description alone
+# Walker 1.16.2 — the running Timer keeps your comment
 
 A small corrective release.
 
-## Picking a code no longer brings back an old comment
+## Enter saves the comment of the running Timer
 
-Choosing a code + activity used to fill the description with the last comment you had used on that
-pair. Clearing it did not help: the next time you picked the same code, the old comment came back,
-because the entry you had just cleared was simply skipped.
+Typing a comment on the Timer bar while the Timer ran and pressing Enter did nothing: the comment
+reached the entry only when you pressed Stop, and the Activity list kept showing "—" until then.
 
-Picking a code now leaves the description exactly as it is — on the running Timer, on a new entry and
-on an existing one. Your past comments are still one click away in the Timer bar's comment
-suggestions.
-
-## Dependencies
-
-Frontend dependencies are up to date, including the HTML sanitizer DOMPurify (3.4.11 → 3.4.17).
+Enter now saves the comment onto the running entry straight away, and so does leaving the field. The
+Activity list shows it at once. With the Timer stopped, Enter still starts a Timer carrying the comment.
 
 ## Before you upgrade
 

@@ -5,6 +5,8 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-03
+
 ### Fixed
 
 - **Enter saves the comment of the running Timer.** Typing a comment on the Timer bar while the Timer
