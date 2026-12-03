@@ -5,6 +5,16 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [1.16.2] - 2026-12-03
+
+### Fixed
+
+- **Enter saves the comment of the running Timer.** Typing a comment on the Timer bar while the Timer
+  ran and pressing Enter did nothing: the comment reached the entry only at Stop, and the Activity list
+  kept showing "—" until then. Enter now saves it onto the running entry straight away, and so does
+  leaving the field; the list shows it. With the Timer stopped, Enter still starts a Timer carrying
+  the comment.
+
 ## [1.16.1] - 2026-12-02
 
 ### Fixed

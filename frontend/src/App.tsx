@@ -537,6 +537,8 @@ function AppInner() {
   // guessing wrong destroys data in one direction or the other — a stale buffer blanking a description
   // set from the Activity list, or a reload wiping what is half-typed (BIZ-085).
   const descriptionTouched = useRef(false)
+  // The text last typed on the bar, read when a save resolves — the user may keep typing meanwhile.
+  const typedDescription = useRef('')
   const resetDraft = (next: TimerDraft) => {
     descriptionTouched.current = false
     setDraft(next)
@@ -577,14 +579,44 @@ function AppInner() {
       .then(reload)
       .catch((err: unknown) => notifyError(errorMessage(err, 'Could not start the timer.')))
   }
+  // One description write per text: Enter then blur, or the blur that a click on Stop causes, would
+  // otherwise PATCH the same text twice. A write already in flight for the same Entry and text is
+  // reused instead.
+  const pendingDescription = useRef<{
+    entryId: string
+    text: string
+    done: Promise<unknown>
+  } | null>(null)
+  const writeDescription = (entryId: string, text: string): Promise<unknown> => {
+    const pending = pendingDescription.current
+    if (pending && pending.entryId === entryId && pending.text === text) return pending.done
+    const done: Promise<unknown> = apiPatchEntry(entryId, { description: text }).finally(() => {
+      if (pendingDescription.current?.done === done) pendingDescription.current = null
+    })
+    pendingDescription.current = { entryId, text, done }
+    return done
+  }
   // Shared by Stop and Complete: the only thing left to save when closing a segment is the
   // description, and only when the user actually typed it on the bar. The code and activity are
   // already on the Entry — pushing the bar's copy of them here is exactly what used to wipe a
   // categorization made from any other surface (BIZ-085).
   const saveRunningDescription = (entry: Entry): Promise<unknown> =>
-    descriptionTouched.current
-      ? apiPatchEntry(entry.id, { description: draft.description })
-      : Promise.resolve()
+    descriptionTouched.current ? writeDescription(entry.id, draft.description) : Promise.resolve()
+  // Enter on the bar, or leaving it, while running: write the typed description onto the running
+  // Entry now, so the Activity list shows it without waiting for Stop. Once saved, the bar mirrors
+  // the Entry again — unless the user kept typing while the save was in flight, in which case their
+  // newer text still wins. A failed save leaves the bar's text in charge, so Stop still carries it
+  // (BIZ-085).
+  const saveDescriptionNow = () => {
+    if (!running || !descriptionTouched.current) return
+    const sent = draft.description
+    writeDescription(running.id, sent)
+      .then(() => {
+        if (typedDescription.current === sent) descriptionTouched.current = false
+        return reload()
+      })
+      .catch((err: unknown) => notifyError(errorMessage(err, 'Could not save the description.')))
+  }
   const stopTimer = () => {
     if (!running) return
     saveRunningDescription(running)
@@ -698,7 +730,7 @@ function AppInner() {
             ...(typed !== null ? { description: typed } : {}),
           })
         : (running && typed !== null
-            ? apiPatchEntry(running.id, { description: typed })
+            ? writeDescription(running.id, typed)
             : Promise.resolve()
           ).then(() => apiSwitchTimer({ codeId: target.codeId, activity, description: '' }))
     apply
@@ -1379,6 +1411,7 @@ function AppInner() {
       onDescriptionChange={(v) => {
         // From here on the bar's text wins over the stored one, until the segment closes (BIZ-085).
         descriptionTouched.current = true
+        typedDescription.current = v
         setDraft((d) => ({ ...d, description: v }))
       }}
       onStart={startTimer}
@@ -1386,6 +1419,7 @@ function AppInner() {
       onCancel={cancelTimer}
       onSwitchTask={() => setPicker({ target: 'timer', at: momentNow() })}
       onSubmitDescription={() => startTimer()}
+      onSaveDescription={saveDescriptionNow}
       taskId={running?.taskId ?? null}
       onComplete={completeTimer}
       onInsertBreak={running ? () => setBreakTarget(running) : undefined}
