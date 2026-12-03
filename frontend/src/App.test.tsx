@@ -974,6 +974,87 @@ describe('App — the running entry owns its categorization (BIZ-085)', () => {
     expect(nulled).toEqual([])
   })
 
+  it('Enter on the bar while running saves the description onto the running entry (list shows it)', async () => {
+    // Reported by David: typing a comment while the Timer runs and pressing Enter did nothing —
+    // the Activity list kept showing "—" until Stop.
+    mockBaseApi([realCode], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+
+    render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.change(input, { target: { value: 'New product assessment' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith('11', { description: 'New product assessment' }),
+    )
+    expect(await screen.findByText('New product assessment')).toBeInTheDocument()
+    expect(input).toHaveValue('New product assessment')
+  })
+
+  it('after Enter saved it, the bar mirrors the entry again — Stop does not re-push the text', async () => {
+    mockBaseApi([realCode], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+    const stopTimer = vi.spyOn(api, 'stopTimer').mockResolvedValue(runningCategorized)
+
+    render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.change(input, { target: { value: 'New product assessment' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    await waitFor(() => expect(patchEntry).toHaveBeenCalledTimes(1))
+    await screen.findByText('New product assessment')
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Stop' }))
+
+    await waitFor(() => expect(stopTimer).toHaveBeenCalled())
+    expect(patchEntry).toHaveBeenCalledTimes(1)
+  })
+
+  it('leaving the bar while running saves the description onto the running entry', async () => {
+    mockBaseApi([realCode], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+
+    render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.change(input, { target: { value: 'New product assessment' } })
+    fireEvent.blur(input)
+
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith('11', { description: 'New product assessment' }),
+    )
+    expect(await screen.findByText('New product assessment')).toBeInTheDocument()
+  })
+
+  it('Enter then leaving the bar sends the description once', async () => {
+    mockBaseApi([realCode], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+
+    render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.change(input, { target: { value: 'New product assessment' } })
+    fireEvent.keyDown(input, { key: 'Enter' })
+    fireEvent.blur(input)
+
+    await screen.findByText('New product assessment')
+    expect(patchEntry).toHaveBeenCalledTimes(1)
+  })
+
+  it('clicking Stop (which blurs the bar first) sends the description once', async () => {
+    mockBaseApi([realCode], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+    const stopTimer = vi.spyOn(api, 'stopTimer').mockResolvedValue(runningCategorized)
+
+    render(<App />)
+    const input = await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.change(input, { target: { value: 'New product assessment' } })
+    fireEvent.blur(input)
+    fireEvent.click(screen.getByRole('button', { name: 'Stop' }))
+
+    await waitFor(() => expect(stopTimer).toHaveBeenCalled())
+    expect(patchEntry).toHaveBeenCalledTimes(1)
+    expect(patchEntry).toHaveBeenCalledWith('11', { description: 'New product assessment' })
+  })
+
   it('a description typed on the bar still reaches the entry on Stop', async () => {
     mockBaseApi([realCode], [runningCategorized])
     const patchEntry = mockLiveEntries([runningCategorized])
