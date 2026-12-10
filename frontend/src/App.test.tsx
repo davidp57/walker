@@ -1137,6 +1137,60 @@ describe('App — the running entry owns its categorization (BIZ-085)', () => {
     )
   })
 
+  // BIZ-094: "from now" in the chip's activity menu — same code, other activity, new segment.
+  it('"from now" closes the running segment and continues with the other activity and the same description', async () => {
+    const multi: TimesheetCode = {
+      ...realCode,
+      activities: [
+        { code: '0001', label: 'Bug fixing' },
+        { code: '0002', label: 'Design' },
+      ],
+    }
+    const withDescription: Entry = { ...runningCategorized, description: 'writing spec' }
+    mockBaseApi([multi], [withDescription])
+    const patchEntry = mockLiveEntries([withDescription])
+    const switchTimer = vi.spyOn(api, 'switchTimer').mockResolvedValue(withDescription)
+
+    render(<App />)
+    await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.click(await screen.findByRole('button', { name: /^Bug fixing/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Design from now' }))
+
+    await waitFor(() =>
+      expect(switchTimer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          codeId: multi.id,
+          activity: 'Design',
+          description: 'writing spec',
+        }),
+      ),
+    )
+    expect(patchEntry).not.toHaveBeenCalled()
+  })
+
+  it('picking an activity in the chip menu edits the running entry in place', async () => {
+    const multi: TimesheetCode = {
+      ...realCode,
+      activities: [
+        { code: '0001', label: 'Bug fixing' },
+        { code: '0002', label: 'Design' },
+      ],
+    }
+    mockBaseApi([multi], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+    const switchTimer = vi.spyOn(api, 'switchTimer')
+
+    render(<App />)
+    await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.click(await screen.findByRole('button', { name: /^Bug fixing/ }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Design' }))
+
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith('11', { codeId: multi.id, activity: 'Design' }),
+    )
+    expect(switchTimer).not.toHaveBeenCalled()
+  })
+
   it('reports a failure to carry the picked code, instead of pretending it stuck', async () => {
     mockBaseApi([realCode], [])
     vi.spyOn(api, 'fetchEntriesRange').mockResolvedValue([])

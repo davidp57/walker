@@ -2,6 +2,7 @@ import { useLayoutEffect, useRef, useState } from 'react'
 import type { ActivityName, SwitchTarget, TaskSuggestion, TimesheetCode } from '../types'
 import { formatClock, formatStopwatch, parseMilitaryClock, selectOnFocus } from '../lib/time'
 import { planSwitchLayout, type SwitchLayout } from '../lib/switchLayout'
+import { ActivityMenu } from './ActivityMenu'
 import { SwitchBlocks } from './SwitchBlocks'
 import { IconBreak, IconChecklist, IconPlay, IconStop } from './icons'
 
@@ -39,6 +40,11 @@ interface TimerBarProps {
   // of the running code server-side. How many actually render is a matter of available width.
   switchTargets?: SwitchTarget[]
   onPickSwitchTarget?: (target: SwitchTarget, activity: ActivityName) => void
+  // BIZ-094: the chip's activity line opens a menu of the current code's activities when it has
+  // several. A pick changes the activity in place; `onSplitActivity` (offered only while running)
+  // closes the segment and continues on the same code with the new activity, from now.
+  onPickActivity?: (activity: ActivityName) => void
+  onSplitActivity?: (activity: ActivityName) => void
 }
 
 export function TimerBar({
@@ -63,6 +69,8 @@ export function TimerBar({
   onInsertBreak,
   switchTargets = [],
   onPickSwitchTarget,
+  onPickActivity,
+  onSplitActivity,
 }: TimerBarProps) {
   const [focused, setFocused] = useState(false)
   const showSuggestions = focused && suggestions.length > 0
@@ -117,6 +125,7 @@ export function TimerBar({
     setEditingStart(true)
   }
 
+  const activityChoices = code ? code.activities.map((a) => a.label) : []
   const hasTask = !!code
   const canCancel = running || hasTask || description.trim().length > 0
   const cancelTitle = running ? 'Cancel timer — discard, nothing saved' : 'Clear selection'
@@ -176,18 +185,38 @@ export function TimerBar({
       {onPickSwitchTarget && <SwitchBlocks targets={blocks} onPick={onPickSwitchTarget} />}
 
       <div className="wk-timer-tail" ref={tailRef}>
-        <button type="button" className="wk-taskchip" onClick={onSwitchTask}>
+        {/* The chip opens the Code picker from anywhere on it; only the activity line, when it has
+            a menu, is a separate target (BIZ-094). The name button is the keyboard route. */}
+        <div className="wk-taskchip" onClick={onSwitchTask}>
           <span className="wk-dot" style={{ background: code ? code.color : 'var(--wk-amber)' }} />
           <span style={{ textAlign: 'left' }}>
-            <span className="wk-taskchip-main" style={{ display: 'block' }}>
+            <button
+              type="button"
+              className="wk-taskchip-main wk-taskchip-btn"
+              title="Change the code"
+              onClick={(e) => {
+                e.stopPropagation()
+                onSwitchTask()
+              }}
+            >
               {code ? code.name : 'Uncategorized'}
-            </span>
-            <span className="wk-taskchip-sub" style={{ display: 'block' }}>
-              {code ? (activity ?? 'pick an activity') : 'pick a code'}
-            </span>
+            </button>
+            {code && activityChoices.length > 1 && onPickActivity ? (
+              <ActivityMenu
+                codeName={code.name}
+                activities={activityChoices}
+                current={activity}
+                onPick={onPickActivity}
+                onSplit={running ? onSplitActivity : undefined}
+              />
+            ) : (
+              <span className="wk-taskchip-sub" style={{ display: 'block' }}>
+                {code ? (activity ?? 'pick an activity') : 'pick a code'}
+              </span>
+            )}
           </span>
           <span className="wk-taskchip-caret">code ⌄</span>
-        </button>
+        </div>
 
         <div className="wk-timer-right">
           <span className={`wk-timer-dot${running ? ' is-running' : ''}`} />

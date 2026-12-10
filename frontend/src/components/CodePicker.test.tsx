@@ -261,3 +261,48 @@ describe('CodePicker', () => {
     expect(onActivateReference).toHaveBeenCalledWith(ref)
   })
 })
+
+describe('CodePicker — current code first (BIZ-094)', () => {
+  const multi: TimesheetCode = {
+    ...realCode,
+    activities: [
+      { code: '0001', label: 'Bug fixing' },
+      { code: '0002', label: 'Design' },
+    ],
+  }
+
+  it('shows the current code first, its current activity marked, and picks from it', () => {
+    const onPick = vi.fn()
+    renderPicker({
+      codes: [virtualCode, multi],
+      currentCodeId: multi.id,
+      currentActivity: 'Design',
+      onPick,
+    })
+
+    const titles = screen.getAllByText(/^(Current code|Your codes)$/).map((t) => t.textContent)
+    expect(titles).toEqual(['Current code', 'Your codes'])
+    const current = screen.getByRole('button', { name: 'Design', pressed: true })
+    expect(screen.getByRole('button', { name: 'Bug fixing', pressed: false })).toBeInTheDocument()
+
+    fireEvent.click(screen.getAllByRole('button', { name: 'Bug fixing', pressed: false })[0])
+    expect(onPick).toHaveBeenCalledWith('1', 'Bug fixing')
+    expect(current).toBeInTheDocument()
+  })
+
+  it('hides the section as soon as a query is typed', () => {
+    renderPicker({ codes: [multi], currentCodeId: multi.id, currentActivity: 'Design' })
+
+    fireEvent.change(screen.getByPlaceholderText('Search code or activity…'), {
+      target: { value: 'pap' },
+    })
+
+    expect(screen.queryByText('Current code')).toBeNull()
+  })
+
+  it('shows no section without a current code', () => {
+    renderPicker({ codes: [multi] })
+
+    expect(screen.queryByText('Current code')).toBeNull()
+  })
+})

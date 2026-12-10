@@ -66,7 +66,9 @@ Whether a given version has been cut is **not** recorded here — that is `CHANG
   now reports what is in the way and offers reassign-or-delete) and BIZ-089 (per-code totals over an
   arbitrary date range) and BIZ-090 (a code can be retired rather than deleted: hidden from the
   catalog behind a counted toggle and from every picker, still resolving everywhere past work
-  references it, with an optional sweep of the open period onto a replacement).
+  references it, with an optional sweep of the open period onto a replacement), then BIZ-094 (the
+  Timer chip's activity line opens a menu of the current code's activities — in place, or "from
+  now" — and the picker lists the current code first).
   See `.backlog/POLISH/PRD.md`.
 - **HABITS** (likely codes) — rank (Timesheet code, Activity) pairs by a contextual habit score over
   the user's own past Entries (time of day + day of week, 8-week window) and surface the top ones in a
