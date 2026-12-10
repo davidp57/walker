@@ -664,6 +664,56 @@ html[data-theme='light'] body {
   font-size: var(--wk-fs-11);
   margin-left: 2px;
 }
+/* BIZ-094: the chip's name and activity lines are buttons of their own — unstyled, so the chip reads
+   exactly as before; the activity line just gains a caret and a hover of its own. */
+.wk-taskchip-btn {
+  display: block;
+  padding: 0;
+  border: none;
+  background: none;
+  text-align: left;
+  cursor: pointer;
+}
+.wk-actmenu-wrap {
+  position: relative;
+  display: block;
+}
+.wk-taskchip-act {
+  border-radius: var(--wk-radius-sm);
+}
+.wk-taskchip-act:hover,
+.wk-taskchip-act[aria-expanded='true'] {
+  color: var(--wk-text-hi);
+}
+.wk-taskchip-act-caret {
+  margin-left: 4px;
+  color: var(--wk-text-lo);
+}
+.wk-actmenu {
+  min-width: 220px;
+  top: calc(100% + 8px);
+  left: -24px;
+}
+.wk-actmenu-row {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+}
+.wk-actmenu-item {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.wk-actmenu-check {
+  width: 12px;
+  color: var(--wk-accent);
+}
+.wk-actmenu-split {
+  flex: none;
+  font-size: var(--wk-fs-11);
+  color: var(--wk-text-lo);
+}
 
 /* ---------- Buttons ---------- */
 .wk-btn {
@@ -2373,6 +2423,22 @@ html[data-theme='light'] body {
   max-height: 120px;
   opacity: 1;
   padding-bottom: 8px;
+}
+/* BIZ-094: the current code's activities are the reason the section exists — always open. */
+.wk-picker-current {
+  border-bottom: 1px solid var(--wk-line);
+  margin-bottom: 6px;
+  padding-bottom: 4px;
+}
+.wk-modal--picker .wk-picker-code.is-current .wk-picker-acts {
+  max-height: none;
+  opacity: 1;
+  padding-bottom: 8px;
+}
+.wk-act.is-current {
+  border-color: var(--wk-accent);
+  color: var(--wk-text-hi);
+  background: var(--wk-accent-soft);
 }
 @media (prefers-reduced-motion: reduce) {
   .wk-modal--picker .wk-picker-code,

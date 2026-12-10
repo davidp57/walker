@@ -16,6 +16,13 @@ Pendant que le minuteur tourne, vous pouvez :
   code d'imputation (et, si le code en a, une Activité — une sous-catégorie plus fine sous ce code).
   Le changement clôt l'entrée en cours et en ouvre immédiatement une nouvelle, de sorte qu'aucun temps
   n'est perdu ni compté deux fois entre les deux.
+- **Changer seulement d'Activité** quand le code en a plusieurs : cliquez sur la ligne Activité, sous
+  le nom du code, dans la pastille de tâche. Un petit menu liste les Activités de ce code, l'actuelle
+  cochée ; en choisir une corrige l'entrée en cours sur place, depuis son début. Si les minutes déjà
+  écoulées relevaient bien de l'ancienne Activité, choisissez plutôt **from now** à côté de la
+  nouvelle : l'entrée en cours est close et une nouvelle continue sur le même code, avec la nouvelle
+  Activité et la même description. Un clic sur le nom du code ouvre toujours le sélecteur complet,
+  avec votre code actuel en tête.
 - **Modifier l'heure de début** si vous avez oublié de démarrer le minuteur exactement au moment où
   vous avez commencé à travailler — cliquez sur le libellé « since HH:MM » à côté de l'horloge et
   corrigez-le.

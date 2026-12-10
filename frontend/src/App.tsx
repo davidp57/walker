@@ -738,6 +738,32 @@ function AppInner() {
       .catch((err: unknown) => notifyError(errorMessage(err, 'Could not switch the timer.')))
   }
 
+  // BIZ-094: "from now" in the Timer chip's activity menu. The deliberate split BIZ-058 leaves to
+  // Stop + Start, in one gesture: close the running segment and continue on the same code (and the
+  // same Task link) with another activity. Unlike a Switch block, the work is the same — so the new
+  // segment keeps the description, including anything typed on the bar, which the closing segment
+  // also gets.
+  const splitActivityNow = (activity: ActivityName) => {
+    if (!running) return
+    const typed = descriptionTouched.current ? draft.description : null
+    const description = typed ?? running.description
+    resetDraft({ codeId: running.codeId, activity, description })
+    const category = {
+      codeId: running.codeId,
+      activity,
+      description,
+      ...(running.taskId ? { taskId: running.taskId } : {}),
+    }
+    const apply = shouldRetagInPlace(running)
+      ? apiPatchEntry(running.id, category)
+      : (typed !== null ? writeDescription(running.id, typed) : Promise.resolve()).then(() =>
+          apiSwitchTimer(category),
+        )
+    apply
+      .then(reload)
+      .catch((err: unknown) => notifyError(errorMessage(err, 'Could not switch the timer.')))
+  }
+
   // The band is refetched when the clock ages past a quarter-hour, when the running code changes
   // (it is excluded server-side), and whenever entries move — a closed segment is fresh recency.
   const switchCount = viewPreferences.switch_count
@@ -1425,6 +1451,10 @@ function AppInner() {
       onInsertBreak={running ? () => setBreakTarget(running) : undefined}
       switchTargets={switchTargets}
       onPickSwitchTarget={switchToTarget}
+      onPickActivity={(activity) => {
+        if (timerCodeId) pickTask(timerCodeId, activity)
+      }}
+      onSplitActivity={running ? splitActivityNow : undefined}
       startMinute={running?.start ?? null}
       onEditStart={(minute) => {
         if (running) {
@@ -1793,6 +1823,8 @@ function AppInner() {
           at={picker.at}
           onFetchLikely={fetchLikelyCodes}
           likelyCount={viewPreferences.likely_count}
+          currentCodeId={picker.target === 'timer' ? timerCodeId : null}
+          currentActivity={picker.target === 'timer' ? timerActivity : null}
           onCreateNew={(q) => setEditor({ code: null, initialName: q })}
           onCreateNewVirtual={() => {
             const reopenPicker = picker.target

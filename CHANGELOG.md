@@ -5,6 +5,16 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Added
+
+- **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
+  work meant opening the full code picker and finding, among a couple of hundred codes, the one you
+  were already on. The chip's activity line now opens a small menu with only that code's activities,
+  the current one ticked: a click corrects the running entry in place. A **from now** action next to
+  each activity closes the running entry instead and continues on the same code with the new activity
+  and the same description. The code picker, opened from the Timer, also lists your current code
+  first.
+
 ## [1.16.2] - 2026-12-03
 
 ### Fixed
