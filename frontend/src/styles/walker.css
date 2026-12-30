@@ -295,13 +295,17 @@ html[data-theme='light'] body {
   align-items: center;
   gap: 14px;
   padding: 0 22px;
+  /* BIZ-096: the bar adapts to its own width (window, sidebar or phone alike), not the viewport's. */
+  container: wk-timerbar / inline-size;
 }
-/* The part of the bar that never yields its width: the code chip, the clock, and the buttons. */
+/* The part of the bar that yields its width last: the code chip, the clock, and the buttons. Only
+   the chip's name shrinks (BIZ-096) — the clock and the Stop button always stay on screen. */
 .wk-timer-tail {
   display: flex;
   align-items: center;
   gap: 14px;
-  flex-shrink: 0;
+  flex-shrink: 1;
+  min-width: 0;
   margin-left: auto;
 }
 /* Stacked: the blocks and the tail keep the first line, the description field takes its own below. */
