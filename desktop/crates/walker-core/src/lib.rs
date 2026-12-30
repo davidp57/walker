@@ -13,6 +13,7 @@ pub mod recurrence;
 pub mod rounding;
 pub mod search;
 pub mod states;
+pub mod store;
 pub mod time;
 pub mod timer;
 

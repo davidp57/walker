@@ -14,6 +14,11 @@ All notable changes to Walker are documented here. Format loosely follows
   **shared domain case suite**: data files in `tests/fixtures/domain_cases/` that the Rust tests, the
   pytest suite and the Vitest suite all check, so the two versions cannot drift apart. A new CI
   workflow builds and tests it on Windows and publishes `walker.exe` as an artifact.
+- **Native version: storage and import of your data.** The native version has its own SQLite database
+  in `%APPDATA%\Walker Native` (schema migrations, one Timer at most, enforced by the database). On
+  first launch it imports the server version's `%APPDATA%\Walker\walker.db` once — codes real and
+  virtual, activities, reference catalog, entries and the running Timer, tasks, absences, settings and
+  checklist ticks — from a backup copy made first; the original is only ever read.
 
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you

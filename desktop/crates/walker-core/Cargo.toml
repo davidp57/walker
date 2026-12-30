@@ -13,6 +13,12 @@ serde.workspace = true
 serde_json.workspace = true
 unicode-normalization.workspace = true
 fastrand.workspace = true
+rusqlite.workspace = true
+thiserror.workspace = true
+csv.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true
