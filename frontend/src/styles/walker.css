@@ -1903,6 +1903,10 @@ html[data-theme='light'] body {
   gap: 8px;
   flex-shrink: 0;
 }
+.wk-progress-row .wk-delete-confirm,
+.wk-progress-reset {
+  flex-shrink: 0;
+}
 
 /* ---------- Toasts (TEC-002: visible API errors) ---------- */
 .wk-toast-stack {
