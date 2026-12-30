@@ -101,7 +101,9 @@ The view has two modes:
 - **Enter in [timesheet system]** — the same grid, but organized exactly as your timesheet system's
   own entry screen expects (virtual codes resolved back to their real code), with a checklist:
   tick each cell off as you key it into the other system. A progress bar tracks how much of the
-  period you've re-entered, and Shift-click lets you tick a whole range at once.
+  period you've re-entered, and Shift-click lets you tick a whole range at once. **Reset**, next to
+  the counter, clears every tick of the period: it asks first, and an **Undo** stays available for a
+  few seconds afterwards.
 
 Use the arrows (or "Today") above the grid to move between periods.
 

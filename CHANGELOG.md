@@ -15,6 +15,15 @@ All notable changes to Walker are documented here. Format loosely follows
   and the same description. The code picker, opened from the Timer, also lists your current code
   first.
 
+### Fixed
+
+- **Discarding the Timer and clearing the checklist can be undone** (BIZ-095). The ✕ next to the
+  Timer clock deleted the running entry at once, and **Reset** on the Enter-in-Timesheet-system
+  checklist wiped every tick of the period — both in one click, with no way back. Discarding the
+  Timer now shows an **Undo** that brings it back with its original start, code, activity and
+  description. Reset moved next to the "lines entered" counter, away from the rounding toggle; it
+  asks "Clear N ticks?" first, and its **Undo** re-ticks exactly what was ticked.
+
 ## [1.16.2] - 2026-12-03
 
 ### Fixed

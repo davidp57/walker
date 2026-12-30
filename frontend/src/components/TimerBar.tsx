@@ -128,7 +128,9 @@ export function TimerBar({
   const activityChoices = code ? code.activities.map((a) => a.label) : []
   const hasTask = !!code
   const canCancel = running || hasTask || description.trim().length > 0
-  const cancelTitle = running ? 'Cancel timer — discard, nothing saved' : 'Clear selection'
+  const cancelTitle = running
+    ? 'Discard the running timer — Undo stays available for a few seconds'
+    : 'Clear selection'
   const suggestTitle = hasTask ? `Recent on ${code!.name}` : 'Resume a recent task'
 
   return (
@@ -258,7 +260,13 @@ export function TimerBar({
         </div>
 
         {canCancel && (
-          <button type="button" className="wk-btn-icon" title={cancelTitle} onClick={onCancel}>
+          <button
+            type="button"
+            className="wk-btn-icon"
+            title={cancelTitle}
+            aria-label={running ? 'Discard timer' : 'Clear selection'}
+            onClick={onCancel}
+          >
             ✕
           </button>
         )}

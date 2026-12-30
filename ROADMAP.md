@@ -68,7 +68,8 @@ Whether a given version has been cut is **not** recorded here — that is `CHANG
   catalog behind a counted toggle and from every picker, still resolving everywhere past work
   references it, with an optional sweep of the open period onto a replacement), then BIZ-094 (the
   Timer chip's activity line opens a menu of the current code's activities — in place, or "from
-  now" — and the picker lists the current code first).
+  now" — and the picker lists the current code first), then BIZ-095 (discarding the Timer and
+  clearing the checklist can be undone; Reset asks first).
   See `.backlog/POLISH/PRD.md`.
 - **HABITS** (likely codes) — rank (Timesheet code, Activity) pairs by a contextual habit score over
   the user's own past Entries (time of day + day of week, 8-week window) and surface the top ones in a

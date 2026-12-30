@@ -258,13 +258,33 @@ describe('PeriodScreen — Enter in Timesheet system mode', () => {
     })
   })
 
-  it('calls onChecklistReset from the Reset button', () => {
+  it('asks before clearing the checklist, naming how many ticks go (BIZ-095)', () => {
     const onChecklistReset = vi.fn()
-    enterMode({ onChecklistReset })
+    enterMode({ onChecklistReset, checked: { '1|Bug fixing#1': true } })
 
     fireEvent.click(screen.getByText('Reset'))
+    expect(onChecklistReset).not.toHaveBeenCalled()
+    expect(screen.getByText('Clear 1 tick?')).toBeInTheDocument()
 
+    fireEvent.click(screen.getByTestId('checklist-reset-confirm'))
     expect(onChecklistReset).toHaveBeenCalledOnce()
+  })
+
+  it('keeps the ticks when the reset is not confirmed (BIZ-095)', () => {
+    const onChecklistReset = vi.fn()
+    enterMode({ onChecklistReset, checked: { '1|Bug fixing#1': true } })
+
+    fireEvent.click(screen.getByText('Reset'))
+    fireEvent.click(screen.getByTestId('checklist-reset-cancel'))
+
+    expect(onChecklistReset).not.toHaveBeenCalled()
+    expect(screen.getByText('Reset')).toBeInTheDocument()
+  })
+
+  it('disables Reset while nothing is ticked (BIZ-095)', () => {
+    enterMode()
+
+    expect(screen.getByText('Reset')).toBeDisabled()
   })
 
   it('shows the X / Y lines entered counter', () => {

@@ -113,7 +113,9 @@ La vue a deux modes :
   l'attend l'écran de saisie de votre système de feuille de temps (codes virtuels résolus vers leur
   code réel), avec une liste de pointage : cochez chaque cellule à mesure que vous la saisissez dans
   l'autre système. Une barre de progression suit la part de la période que vous avez resaisie, et
-  Maj-clic permet de cocher toute une plage d'un coup.
+  Maj-clic permet de cocher toute une plage d'un coup. **Reset**, à côté du compteur, efface toutes
+  les coches de la période : il demande d'abord confirmation, et un **Undo** reste disponible
+  quelques secondes ensuite.
 
 Utilisez les flèches (ou « Today ») au-dessus de la grille pour passer d'une période à l'autre.
 
