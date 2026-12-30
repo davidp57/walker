@@ -1,0 +1,729 @@
+{
+  "$comment": "Likely codes ranking (BIZ-083, ADR-0015). Server: services/likely_codes.py::likely_codes. 'expected' lists [code, activity] pairs best first. Codes without real_code_id are real; activities belong to the real code.",
+  "cases": [
+    {
+      "name": "same weekday same hour wins; obsolete and backing-only codes never proposed",
+      "at": "2026-12-30T09:30",
+      "limit": 5,
+      "workdays": "0111110",
+      "codes": [
+        {
+          "id": 1,
+          "name": "Paper",
+          "activities": [
+            "Dev",
+            "Meeting"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Admin",
+          "activities": [
+            "Mail"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Old",
+          "activities": [
+            "Dev"
+          ],
+          "obsolete": true
+        },
+        {
+          "id": 4,
+          "name": "Hidden",
+          "activities": [
+            "Dev"
+          ],
+          "backing_only": true
+        },
+        {
+          "id": 5,
+          "name": "Virtual",
+          "real_code_id": 4
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-02",
+          "start": 540,
+          "end": 600,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 540,
+          "end": 600,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 540,
+          "end": 600,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 540,
+          "end": 600,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-21",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-22",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-24",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-28",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-29",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 540,
+          "end": 600,
+          "code": 3,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 540,
+          "end": 600,
+          "code": 3,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 540,
+          "end": 600,
+          "code": 3,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 540,
+          "end": 600,
+          "code": 3,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 540,
+          "end": 600,
+          "code": 4,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 540,
+          "end": 600,
+          "code": 4,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 540,
+          "end": 600,
+          "code": 4,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 540,
+          "end": 600,
+          "code": 4,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 545,
+          "end": 605,
+          "code": 5,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 545,
+          "end": 605,
+          "code": 5,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 545,
+          "end": 605,
+          "code": 5,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 545,
+          "end": 605,
+          "code": 5,
+          "activity": "Dev"
+        }
+      ],
+      "expected": [
+        [
+          5,
+          "Dev"
+        ],
+        [
+          1,
+          "Dev"
+        ]
+      ]
+    },
+    {
+      "name": "one vote per day: a choppy day counts once, which exactly reaches the threshold",
+      "at": "2026-12-30T09:00",
+      "limit": 5,
+      "workdays": "0111110",
+      "codes": [
+        {
+          "id": 1,
+          "name": "Paper",
+          "activities": [
+            "Dev",
+            "Meeting"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Admin",
+          "activities": [
+            "Mail"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Old",
+          "activities": [
+            "Dev"
+          ],
+          "obsolete": true
+        },
+        {
+          "id": 4,
+          "name": "Hidden",
+          "activities": [
+            "Dev"
+          ],
+          "backing_only": true
+        },
+        {
+          "id": 5,
+          "name": "Virtual",
+          "real_code_id": 4
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-23",
+          "start": 540,
+          "end": 545,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 550,
+          "end": 555,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 560,
+          "end": 565,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 570,
+          "end": 575,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 580,
+          "end": 585,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 590,
+          "end": 595,
+          "code": 2,
+          "activity": "Mail"
+        }
+      ],
+      "expected": [
+        [
+          2,
+          "Mail"
+        ]
+      ]
+    },
+    {
+      "name": "other workdays vote at reduced weight; ties break by code name then activity",
+      "at": "2026-12-30T14:00",
+      "limit": 5,
+      "workdays": "0111110",
+      "codes": [
+        {
+          "id": 1,
+          "name": "Paper",
+          "activities": [
+            "Dev",
+            "Meeting"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Admin",
+          "activities": [
+            "Mail"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Old",
+          "activities": [
+            "Dev"
+          ],
+          "obsolete": true
+        },
+        {
+          "id": 4,
+          "name": "Hidden",
+          "activities": [
+            "Dev"
+          ],
+          "backing_only": true
+        },
+        {
+          "id": 5,
+          "name": "Virtual",
+          "real_code_id": 4
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-21",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-22",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-24",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-28",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-29",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-21",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-22",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-24",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-28",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-29",
+          "start": 840,
+          "end": 900,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-21",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-22",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-24",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-28",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-29",
+          "start": 840,
+          "end": 900,
+          "code": 1,
+          "activity": "Dev"
+        }
+      ],
+      "expected": [
+        [
+          2,
+          "Mail"
+        ],
+        [
+          1,
+          "Dev"
+        ],
+        [
+          1,
+          "Meeting"
+        ]
+      ]
+    },
+    {
+      "name": "weekend evidence does not vote for a workday; today and days before the 8-week window are excluded",
+      "at": "2026-12-30T10:00",
+      "limit": 5,
+      "workdays": "0111110",
+      "codes": [
+        {
+          "id": 1,
+          "name": "Paper",
+          "activities": [
+            "Dev",
+            "Meeting"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Admin",
+          "activities": [
+            "Mail"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Old",
+          "activities": [
+            "Dev"
+          ],
+          "obsolete": true
+        },
+        {
+          "id": 4,
+          "name": "Hidden",
+          "activities": [
+            "Dev"
+          ],
+          "backing_only": true
+        },
+        {
+          "id": 5,
+          "name": "Virtual",
+          "real_code_id": 4
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-26",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-27",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-20",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-19",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-30",
+          "start": 600,
+          "end": 660,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-11-04",
+          "start": 600,
+          "end": 660,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-10-28",
+          "start": 600,
+          "end": 660,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Meeting"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Meeting"
+        }
+      ],
+      "expected": [
+        [
+          1,
+          "Meeting"
+        ],
+        [
+          2,
+          "Mail"
+        ]
+      ]
+    },
+    {
+      "name": "activity no longer in the catalog and running entries are ignored; limit applies",
+      "at": "2026-12-30T10:00",
+      "limit": 1,
+      "workdays": "0111110",
+      "codes": [
+        {
+          "id": 1,
+          "name": "Paper",
+          "activities": [
+            "Dev",
+            "Meeting"
+          ]
+        },
+        {
+          "id": 2,
+          "name": "Admin",
+          "activities": [
+            "Mail"
+          ]
+        },
+        {
+          "id": 3,
+          "name": "Old",
+          "activities": [
+            "Dev"
+          ],
+          "obsolete": true
+        },
+        {
+          "id": 4,
+          "name": "Hidden",
+          "activities": [
+            "Dev"
+          ],
+          "backing_only": true
+        },
+        {
+          "id": 5,
+          "name": "Virtual",
+          "real_code_id": 4
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-02",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Gone"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Gone"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Gone"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Gone"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Dev"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 610,
+          "end": 670,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-09",
+          "start": 610,
+          "end": 670,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 610,
+          "end": 670,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 610,
+          "end": 670,
+          "code": 2,
+          "activity": "Mail"
+        },
+        {
+          "date": "2026-12-23",
+          "start": 600,
+          "end": null,
+          "code": 1,
+          "activity": "Meeting"
+        }
+      ],
+      "expected": [
+        [
+          1,
+          "Dev"
+        ]
+      ]
+    }
+  ]
+}

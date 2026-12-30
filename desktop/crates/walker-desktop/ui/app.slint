@@ -1,0 +1,35 @@
+import "fonts/JetBrainsMono-Medium.ttf";
+import "fonts/HankenGrotesk.ttf";
+import "fonts/ZillaSlab-SemiBold.ttf";
+
+export component AppWindow inherits Window {
+    title: "Walker";
+    preferred-width: 1280px;
+    preferred-height: 800px;
+    background: #0e0f13;
+    default-font-family: "Hanken Grotesk";
+    default-font-size: 14px;
+    in property <string> version;
+    in property <string> period;
+
+    VerticalLayout {
+        alignment: center;
+        spacing: 8px;
+        Text {
+            text: "Walker";
+            font-family: "Zilla Slab";
+            font-size: 24px;
+            font-weight: 600;
+            color: #e9ebef;
+            horizontal-alignment: center;
+        }
+
+        Text {
+            text: "native " + root.version + " · period " + root.period;
+            font-family: "JetBrains Mono";
+            font-size: 11px;
+            color: #818897;
+            horizontal-alignment: center;
+        }
+    }
+}

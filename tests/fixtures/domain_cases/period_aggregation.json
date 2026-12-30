@@ -1,0 +1,465 @@
+{
+  "$comment": "Timesheet period aggregation (BIZ-004, BIZ-065, BIZ-070, ADR-0005, ADR-0008, ADR-0009). Server: services/period.py::aggregate_period + resolve_to_real_codes. Rows are sorted by (code, activity); day keys are day-of-month. 'rows' keeps each code (Review), 'resolved_rows' collapses virtual codes into their real code (Enter / checklist).",
+  "cases": [
+    {
+      "name": "virtual codes collapse into their real code; running and out-of-period entries are ignored",
+      "scheme": "semi_monthly",
+      "on": "2026-12-20",
+      "codes": [
+        {
+          "id": 1,
+          "real_code_id": null
+        },
+        {
+          "id": 2,
+          "real_code_id": 1
+        },
+        {
+          "id": 3,
+          "real_code_id": 1
+        },
+        {
+          "id": 9,
+          "real_code_id": null
+        },
+        {
+          "id": 4,
+          "real_code_id": 9
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-16",
+          "start": 540,
+          "end": 600,
+          "code": 2,
+          "activity": "Bug fixing",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 600,
+          "end": 630,
+          "code": 3,
+          "activity": "Bug fixing",
+          "source": "manual"
+        },
+        {
+          "date": "2026-12-17",
+          "start": 600,
+          "end": 615,
+          "code": 3,
+          "activity": "Bug fixing",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-16",
+          "start": 630,
+          "end": 675,
+          "code": 1,
+          "activity": "Documentation",
+          "source": null
+        },
+        {
+          "date": "2026-12-16",
+          "start": 700,
+          "end": 720,
+          "code": 4,
+          "activity": "Bug fixing",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-18",
+          "start": 700,
+          "end": null,
+          "code": 1,
+          "activity": "Documentation",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-15",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Documentation",
+          "source": "timer"
+        },
+        {
+          "date": "2027-01-01",
+          "start": 600,
+          "end": 660,
+          "code": 1,
+          "activity": "Documentation",
+          "source": "timer"
+        }
+      ],
+      "expected": {
+        "start": "2026-12-16",
+        "end": "2026-12-31",
+        "rows": [
+          {
+            "code": 1,
+            "activity": "Documentation",
+            "minutes_by_day": {
+              "16": 45
+            },
+            "manual_by_day": {
+              "16": false
+            }
+          },
+          {
+            "code": 2,
+            "activity": "Bug fixing",
+            "minutes_by_day": {
+              "16": 60
+            },
+            "manual_by_day": {
+              "16": false
+            }
+          },
+          {
+            "code": 3,
+            "activity": "Bug fixing",
+            "minutes_by_day": {
+              "16": 30,
+              "17": 15
+            },
+            "manual_by_day": {
+              "16": true,
+              "17": false
+            }
+          },
+          {
+            "code": 4,
+            "activity": "Bug fixing",
+            "minutes_by_day": {
+              "16": 20
+            },
+            "manual_by_day": {
+              "16": false
+            }
+          }
+        ],
+        "resolved_rows": [
+          {
+            "code": 1,
+            "activity": "Bug fixing",
+            "minutes_by_day": {
+              "16": 90,
+              "17": 15
+            },
+            "manual_by_day": {
+              "16": true,
+              "17": false
+            }
+          },
+          {
+            "code": 1,
+            "activity": "Documentation",
+            "minutes_by_day": {
+              "16": 45
+            },
+            "manual_by_day": {
+              "16": false
+            }
+          },
+          {
+            "code": 9,
+            "activity": "Bug fixing",
+            "minutes_by_day": {
+              "16": 20
+            },
+            "manual_by_day": {
+              "16": false
+            }
+          }
+        ],
+        "uncategorized_by_day": {}
+      }
+    },
+    {
+      "name": "entries missing a code or an activity count as uncategorized per day",
+      "scheme": "semi_monthly",
+      "on": "2026-12-05",
+      "codes": [
+        {
+          "id": 1,
+          "real_code_id": null
+        },
+        {
+          "id": 2,
+          "real_code_id": 1
+        },
+        {
+          "id": 3,
+          "real_code_id": 1
+        },
+        {
+          "id": 9,
+          "real_code_id": null
+        },
+        {
+          "id": 4,
+          "real_code_id": 9
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-01",
+          "start": 480,
+          "end": 510,
+          "code": null,
+          "activity": null,
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-01",
+          "start": 510,
+          "end": 530,
+          "code": 1,
+          "activity": null,
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-01",
+          "start": 530,
+          "end": 545,
+          "code": 1,
+          "activity": "",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-02",
+          "start": 530,
+          "end": 600,
+          "code": 9,
+          "activity": "Run",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-03",
+          "start": 600,
+          "end": 600,
+          "code": 9,
+          "activity": "Run",
+          "source": "manual"
+        }
+      ],
+      "expected": {
+        "start": "2026-12-01",
+        "end": "2026-12-15",
+        "rows": [
+          {
+            "code": 9,
+            "activity": "Run",
+            "minutes_by_day": {
+              "2": 70,
+              "3": 0
+            },
+            "manual_by_day": {
+              "2": false,
+              "3": true
+            }
+          }
+        ],
+        "resolved_rows": [
+          {
+            "code": 9,
+            "activity": "Run",
+            "minutes_by_day": {
+              "2": 70,
+              "3": 0
+            },
+            "manual_by_day": {
+              "2": false,
+              "3": true
+            }
+          }
+        ],
+        "uncategorized_by_day": {
+          "1": 65
+        }
+      }
+    },
+    {
+      "name": "a weekly period crossing a month boundary keys days by day-of-month",
+      "scheme": "weekly",
+      "on": "2026-12-30",
+      "codes": [
+        {
+          "id": 1,
+          "real_code_id": null
+        },
+        {
+          "id": 2,
+          "real_code_id": 1
+        },
+        {
+          "id": 3,
+          "real_code_id": 1
+        },
+        {
+          "id": 9,
+          "real_code_id": null
+        },
+        {
+          "id": 4,
+          "real_code_id": 9
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-12-28",
+          "start": 480,
+          "end": 540,
+          "code": 9,
+          "activity": "Run",
+          "source": "timer"
+        },
+        {
+          "date": "2027-01-02",
+          "start": 480,
+          "end": 500,
+          "code": 9,
+          "activity": "Run",
+          "source": "timer"
+        },
+        {
+          "date": "2027-01-04",
+          "start": 480,
+          "end": 500,
+          "code": 9,
+          "activity": "Run",
+          "source": "timer"
+        },
+        {
+          "date": "2026-12-27",
+          "start": 480,
+          "end": 500,
+          "code": 9,
+          "activity": "Run",
+          "source": "timer"
+        }
+      ],
+      "expected": {
+        "start": "2026-12-28",
+        "end": "2027-01-03",
+        "rows": [
+          {
+            "code": 9,
+            "activity": "Run",
+            "minutes_by_day": {
+              "2": 20,
+              "28": 60
+            },
+            "manual_by_day": {
+              "2": false,
+              "28": false
+            }
+          }
+        ],
+        "resolved_rows": [
+          {
+            "code": 9,
+            "activity": "Run",
+            "minutes_by_day": {
+              "2": 20,
+              "28": 60
+            },
+            "manual_by_day": {
+              "2": false,
+              "28": false
+            }
+          }
+        ],
+        "uncategorized_by_day": {}
+      }
+    },
+    {
+      "name": "monthly scheme spans the whole month",
+      "scheme": "monthly",
+      "on": "2026-11-10",
+      "codes": [
+        {
+          "id": 1,
+          "real_code_id": null
+        },
+        {
+          "id": 2,
+          "real_code_id": 1
+        },
+        {
+          "id": 3,
+          "real_code_id": 1
+        },
+        {
+          "id": 9,
+          "real_code_id": null
+        },
+        {
+          "id": 4,
+          "real_code_id": 9
+        }
+      ],
+      "entries": [
+        {
+          "date": "2026-11-01",
+          "start": 480,
+          "end": 481,
+          "code": 2,
+          "activity": "A",
+          "source": "manual"
+        },
+        {
+          "date": "2026-11-30",
+          "start": 0,
+          "end": 1439,
+          "code": 3,
+          "activity": "A",
+          "source": "timer"
+        }
+      ],
+      "expected": {
+        "start": "2026-11-01",
+        "end": "2026-11-30",
+        "rows": [
+          {
+            "code": 2,
+            "activity": "A",
+            "minutes_by_day": {
+              "1": 1
+            },
+            "manual_by_day": {
+              "1": true
+            }
+          },
+          {
+            "code": 3,
+            "activity": "A",
+            "minutes_by_day": {
+              "30": 1439
+            },
+            "manual_by_day": {
+              "30": false
+            }
+          }
+        ],
+        "resolved_rows": [
+          {
+            "code": 1,
+            "activity": "A",
+            "minutes_by_day": {
+              "1": 1,
+              "30": 1439
+            },
+            "manual_by_day": {
+              "1": true,
+              "30": false
+            }
+          }
+        ],
+        "uncategorized_by_day": {}
+      }
+    }
+  ]
+}

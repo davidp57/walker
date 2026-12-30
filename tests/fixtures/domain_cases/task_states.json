@@ -1,0 +1,169 @@
+{
+  "$comment": "User-defined task states with positional roles (BIZ-056, ADR-0011). Server: services/states.py. initial = first, nudge = second (start-timer nudge), terminal = last.",
+  "cases": [
+    {
+      "name": "empty falls back to the five defaults",
+      "stored": [],
+      "expected": [
+        {
+          "id": "todo",
+          "label": "To-do"
+        },
+        {
+          "id": "in_progress",
+          "label": "In progress"
+        },
+        {
+          "id": "waiting",
+          "label": "Waiting"
+        },
+        {
+          "id": "test",
+          "label": "Test"
+        },
+        {
+          "id": "done",
+          "label": "Done"
+        }
+      ],
+      "initial": "todo",
+      "nudge": "in_progress",
+      "terminal": "done"
+    },
+    {
+      "name": "not a list falls back",
+      "stored": "oops",
+      "expected": [
+        {
+          "id": "todo",
+          "label": "To-do"
+        },
+        {
+          "id": "in_progress",
+          "label": "In progress"
+        },
+        {
+          "id": "waiting",
+          "label": "Waiting"
+        },
+        {
+          "id": "test",
+          "label": "Test"
+        },
+        {
+          "id": "done",
+          "label": "Done"
+        }
+      ],
+      "initial": "todo",
+      "nudge": "in_progress",
+      "terminal": "done"
+    },
+    {
+      "name": "a single valid state is below the minimum",
+      "stored": [
+        {
+          "id": "a",
+          "label": "A"
+        }
+      ],
+      "expected": [
+        {
+          "id": "todo",
+          "label": "To-do"
+        },
+        {
+          "id": "in_progress",
+          "label": "In progress"
+        },
+        {
+          "id": "waiting",
+          "label": "Waiting"
+        },
+        {
+          "id": "test",
+          "label": "Test"
+        },
+        {
+          "id": "done",
+          "label": "Done"
+        }
+      ],
+      "initial": "todo",
+      "nudge": "in_progress",
+      "terminal": "done"
+    },
+    {
+      "name": "malformed and duplicate entries are dropped",
+      "stored": [
+        {
+          "id": "a",
+          "label": "A"
+        },
+        {
+          "id": "a",
+          "label": "Dup"
+        },
+        {
+          "id": "",
+          "label": "x"
+        },
+        {
+          "id": "b"
+        },
+        7,
+        {
+          "id": "c",
+          "label": "C"
+        }
+      ],
+      "expected": [
+        {
+          "id": "a",
+          "label": "A"
+        },
+        {
+          "id": "c",
+          "label": "C"
+        }
+      ],
+      "initial": "a",
+      "nudge": "c",
+      "terminal": "c"
+    },
+    {
+      "name": "user order is kept",
+      "stored": [
+        {
+          "id": "z",
+          "label": "Backlog"
+        },
+        {
+          "id": "y",
+          "label": "Doing"
+        },
+        {
+          "id": "x",
+          "label": "Shipped"
+        }
+      ],
+      "expected": [
+        {
+          "id": "z",
+          "label": "Backlog"
+        },
+        {
+          "id": "y",
+          "label": "Doing"
+        },
+        {
+          "id": "x",
+          "label": "Shipped"
+        }
+      ],
+      "initial": "z",
+      "nudge": "y",
+      "terminal": "x"
+    }
+  ]
+}
