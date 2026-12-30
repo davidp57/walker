@@ -1,0 +1,63 @@
+name: Desktop
+
+# Quality gate for the native Windows version (desktop/, ADR-0017): format, lint, tests (including the
+# shared domain cases in tests/fixtures/domain_cases), and a release build uploaded as an artifact.
+on:
+  pull_request:
+    branches:
+      - develop
+      - main
+    paths:
+      - "desktop/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/desktop.yml"
+  push:
+    branches:
+      - develop
+    paths:
+      - "desktop/**"
+      - "tests/fixtures/**"
+      - ".github/workflows/desktop.yml"
+
+jobs:
+  desktop:
+    name: Desktop quality gate
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v5
+
+      - name: Set up Rust
+        run: rustup toolchain install stable --profile minimal --component rustfmt,clippy && rustup default stable
+
+      - name: Cache cargo
+        uses: actions/cache@v4
+        with:
+          path: |
+            ~/.cargo/registry
+            ~/.cargo/git
+            desktop/target
+          key: desktop-${{ runner.os }}-${{ hashFiles('desktop/Cargo.lock') }}
+          restore-keys: desktop-${{ runner.os }}-
+
+      - name: Format check
+        run: cargo fmt --all --check
+
+      - name: Clippy
+        run: cargo clippy --locked --all-targets -- -D warnings
+
+      - name: Tests
+        run: cargo test --locked
+
+      - name: Release build
+        run: cargo build --locked --release -p walker-desktop
+
+      - name: Upload walker.exe
+        uses: actions/upload-artifact@v4
+        with:
+          name: walker-desktop-${{ github.sha }}
+          path: desktop/target/release/walker.exe
+          if-no-files-found: error

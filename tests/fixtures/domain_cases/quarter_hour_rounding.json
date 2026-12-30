@@ -1,0 +1,163 @@
+{
+  "$comment": "Quarter-hour rounding with error carry for one day column of the Enter view (BIZ-063, ADR-0013). Reference: frontend/src/lib/rounding.ts::roundQuarterHourCarry. Values are in Enter-view row order.",
+  "cases": [
+    {
+      "values": [],
+      "expected": []
+    },
+    {
+      "values": [
+        6,
+        6,
+        6,
+        6,
+        6
+      ],
+      "expected": [
+        0,
+        15,
+        0,
+        15,
+        0
+      ]
+    },
+    {
+      "values": [
+        15,
+        30,
+        45
+      ],
+      "expected": [
+        15,
+        30,
+        45
+      ]
+    },
+    {
+      "values": [
+        7,
+        8
+      ],
+      "expected": [
+        0,
+        15
+      ]
+    },
+    {
+      "values": [
+        8,
+        7
+      ],
+      "expected": [
+        15,
+        0
+      ]
+    },
+    {
+      "values": [
+        53,
+        37,
+        61,
+        9
+      ],
+      "expected": [
+        60,
+        30,
+        60,
+        15
+      ]
+    },
+    {
+      "values": [
+        0,
+        0,
+        10
+      ],
+      "expected": [
+        0,
+        0,
+        15
+      ]
+    },
+    {
+      "values": [
+        22,
+        22,
+        22,
+        22
+      ],
+      "expected": [
+        15,
+        30,
+        15,
+        30
+      ]
+    },
+    {
+      "values": [
+        480
+      ],
+      "expected": [
+        480
+      ]
+    },
+    {
+      "values": [
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1,
+        1
+      ],
+      "expected": [
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        15,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0,
+        0
+      ]
+    },
+    {
+      "values": [
+        119,
+        1
+      ],
+      "expected": [
+        120,
+        0
+      ]
+    },
+    {
+      "values": [
+        44,
+        46,
+        7
+      ],
+      "expected": [
+        45,
+        45,
+        0
+      ]
+    }
+  ]
+}

@@ -1,0 +1,18 @@
+[package]
+name = "walker-core"
+description = "Walker's domain rules and storage, independent of any UI."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+repository.workspace = true
+
+[dependencies]
+chrono.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+unicode-normalization.workspace = true
+fastrand.workspace = true
+
+[lints]
+workspace = true

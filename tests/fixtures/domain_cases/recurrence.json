@@ -1,0 +1,259 @@
+{
+  "$comment": "Recurring Task due dates (BIZ-025, BIZ-086). Server: services/recurrence.py. fn 'next' = next_due_date (roll-forward past 'date'), 'first' = first_due_date (first occurrence at or after 'date'). workdays is Sunday-first 0/1; weekly weekdays are Monday=0..Sunday=6.",
+  "cases": [
+    {
+      "name": "every 3 days",
+      "fn": "next",
+      "rule": {
+        "kind": "every_n_days",
+        "n": 3
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-02"
+    },
+    {
+      "name": "every n days seeds on the day itself",
+      "fn": "first",
+      "rule": {
+        "kind": "every_n_days",
+        "n": 3
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-30"
+    },
+    {
+      "name": "weekly Mon+Thu from Wed",
+      "fn": "next",
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          0,
+          3
+        ]
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-31"
+    },
+    {
+      "name": "weekly Mon+Thu from Thu moves on",
+      "fn": "next",
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          0,
+          3
+        ]
+      },
+      "date": "2026-12-31",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-04"
+    },
+    {
+      "name": "weekly first accepts the matching day",
+      "fn": "first",
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          2
+        ]
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-30"
+    },
+    {
+      "name": "weekly first otherwise next match",
+      "fn": "first",
+      "rule": {
+        "kind": "weekly",
+        "weekdays": [
+          4
+        ]
+      },
+      "date": "2026-12-28",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-01"
+    },
+    {
+      "name": "monthly 31 clamps to February",
+      "fn": "next",
+      "rule": {
+        "kind": "monthly",
+        "day": 31
+      },
+      "date": "2027-01-31",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-02-28"
+    },
+    {
+      "name": "monthly crosses the year",
+      "fn": "next",
+      "rule": {
+        "kind": "monthly",
+        "day": 5
+      },
+      "date": "2026-12-05",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-05"
+    },
+    {
+      "name": "monthly first this month when not passed",
+      "fn": "first",
+      "rule": {
+        "kind": "monthly",
+        "day": 31
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-31"
+    },
+    {
+      "name": "monthly first next month when passed",
+      "fn": "first",
+      "rule": {
+        "kind": "monthly",
+        "day": 10
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-10"
+    },
+    {
+      "name": "period end -1 working day, semi-monthly",
+      "fn": "next",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "end",
+        "offset_days": -1
+      },
+      "date": "2026-12-14",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-30"
+    },
+    {
+      "name": "period end 0 snaps back to last working day",
+      "fn": "next",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "end",
+        "offset_days": 0
+      },
+      "date": "2027-01-14",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-29"
+    },
+    {
+      "name": "period start +2 skips weekend and absence",
+      "fn": "next",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "start",
+        "offset_days": 2
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [
+        "2027-01-04"
+      ],
+      "expected": "2027-01-06"
+    },
+    {
+      "name": "period first takes current period when ahead",
+      "fn": "first",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "end",
+        "offset_days": 0
+      },
+      "date": "2026-12-20",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-31"
+    },
+    {
+      "name": "period first takes next period when passed",
+      "fn": "first",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "start",
+        "offset_days": 0
+      },
+      "date": "2026-12-20",
+      "scheme": "semi_monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-01"
+    },
+    {
+      "name": "period relative follows the weekly scheme",
+      "fn": "next",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "end",
+        "offset_days": 0
+      },
+      "date": "2026-12-30",
+      "scheme": "weekly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2027-01-08"
+    },
+    {
+      "name": "period relative follows the monthly scheme",
+      "fn": "first",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "end",
+        "offset_days": -2
+      },
+      "date": "2026-12-01",
+      "scheme": "monthly",
+      "workdays": "0111110",
+      "absences": [],
+      "expected": "2026-12-29"
+    },
+    {
+      "name": "custom work rhythm Tue-Sat",
+      "fn": "next",
+      "rule": {
+        "kind": "period_relative",
+        "anchor": "start",
+        "offset_days": 1
+      },
+      "date": "2026-12-30",
+      "scheme": "semi_monthly",
+      "workdays": "0011111",
+      "absences": [],
+      "expected": "2027-01-02"
+    }
+  ]
+}

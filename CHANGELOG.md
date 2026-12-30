@@ -7,6 +7,14 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ### Added
 
+- **Native Windows version, groundwork** (ADR-0017). A new `desktop/` Cargo workspace starts the
+  native version of Walker — Rust + Slint in software rendering, one `.exe`, no browser. This first
+  step brings the domain rules (Timesheet periods and aggregation, virtual-code resolution,
+  quarter-hour rounding, Enter view order, recurrence, task states, likely codes, time input) and a
+  **shared domain case suite**: data files in `tests/fixtures/domain_cases/` that the Rust tests, the
+  pytest suite and the Vitest suite all check, so the two versions cannot drift apart. A new CI
+  workflow builds and tests it on Windows and publishes `walker.exe` as an artifact.
+
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you
   were already on. The chip's activity line now opens a small menu with only that code's activities,
