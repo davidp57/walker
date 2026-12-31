@@ -1,0 +1,303 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Chip, Dot, Eyebrow, Field, FocusRing } from "widgets.slint";
+import { DayGroup, EntryRow } from "types.slint";
+
+component EntryLine inherits Rectangle {
+    in property <EntryRow> e;
+    in property <bool> zebra;
+    callback start-edited(int, string);
+    callback end-edited(int, string);
+    callback description-edited(int, string);
+    callback pick-code(int);
+    callback delete(int);
+    callback merge-prev(int);
+    callback resume(int);
+    callback open-break(int);
+    height: Theme.row-h;
+    background: e.running ? Theme.accent-soft : (!e.categorized ? Theme.amber-soft : (ta.has-hover ? Theme.hover : (zebra ? Theme.panel : transparent)));
+    ta := TouchArea { }
+    // Code-colour bar leads the row (DESIGN.md).
+    Rectangle {
+        x: 0;
+        width: 3px;
+        background: e.has-code ? e.color : Theme.amber;
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 10px;
+        VerticalLayout {
+            alignment: center;
+            width: 64px;
+            Field {
+                height: 28px;
+                mono: true;
+                font-px: 12px;
+                text: e.start;
+                label: "Start time (HHMM)";
+                borderless: true;
+                accepted(t) => { root.start-edited(e.id, t); }
+                focus-lost(t) => { if t != e.start { root.start-edited(e.id, t); } }
+            }
+        }
+        Text {
+            text: "–";
+            color: Theme.text-lo;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 64px;
+            if e.running: Text {
+                text: "now";
+                font-family: Theme.mono;
+                font-size: 12px;
+                color: Theme.accent;
+                horizontal-alignment: center;
+            }
+            if !e.running: Field {
+                height: 28px;
+                mono: true;
+                font-px: 12px;
+                text: e.end;
+                label: "End time (HHMM)";
+                borderless: true;
+                accepted(t) => { root.end-edited(e.id, t); }
+                focus-lost(t) => { if t != e.end { root.end-edited(e.id, t); } }
+            }
+        }
+        Text {
+            width: 52px;
+            text: e.duration;
+            font-family: Theme.mono;
+            font-size: 13px;
+            color: e.running ? Theme.accent : Theme.text-hi;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        VerticalLayout {
+            alignment: center;
+            width: 280px;
+            Chip {
+                text: e.has-code ? e.code-name : "+ add code";
+                sub: e.has-code ? (e.activity != "" ? e.activity : "+ activity") : "";
+                dot: e.has-code ? e.color : transparent;
+                attention: !e.categorized;
+                a11y: "Code: " + self.text + " " + self.sub;
+                width: min(self.preferred-width, 280px);
+                clicked => { root.pick-code(e.id); }
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 1;
+            Field {
+                height: 30px;
+                borderless: true;
+                text: e.description;
+                placeholder: e.task != "" ? e.task : "Add a description";
+                label: "Description";
+                accepted(t) => { root.description-edited(e.id, t); }
+                focus-lost(t) => { if t != e.description { root.description-edited(e.id, t); } }
+            }
+        }
+        if e.overlap: Text {
+            text: "overlap";
+            font-family: Theme.mono;
+            font-size: 11px;
+            color: Theme.danger;
+            vertical-alignment: center;
+        }
+        if e.manual: Text {
+            text: "manual";
+            font-family: Theme.mono;
+            font-size: 11px;
+            color: Theme.text-lo;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            alignment: end;
+            if e.can-merge-prev: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Merge";
+                    kind: "quiet";
+                    tooltip: "Merge with the previous entry (same code and activity)";
+                    h: 28px;
+                    clicked => { root.merge-prev(e.id); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Break";
+                    kind: "quiet";
+                    tooltip: "Punch a break into this entry";
+                    h: 28px;
+                    clicked => { root.open-break(e.id); }
+                }
+            }
+            if !e.running: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "▶";
+                    kind: "quiet";
+                    tooltip: "Start a Timer on the same code and description";
+                    h: 28px;
+                    clicked => { root.resume(e.id); }
+                }
+            }
+            if !e.running: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "×";
+                    kind: "quiet";
+                    tooltip: "Delete (Undo available)";
+                    h: 28px;
+                    clicked => { root.delete(e.id); }
+                }
+            }
+        }
+    }
+}
+
+export component ActivityScreen inherits Rectangle {
+    in property <[DayGroup]> days;
+    in property <string> range-label;
+    in property <string> week-total;
+    in property <int> uncategorized;
+    callback prev-week();
+    callback next-week();
+    callback this-week();
+    callback add-entry(string);
+    callback toggle-location(string);
+    callback start-edited(int, string);
+    callback end-edited(int, string);
+    callback description-edited(int, string);
+    callback pick-code(int);
+    callback delete(int);
+    callback merge-prev(int);
+    callback resume(int);
+    callback open-break(int);
+
+    VerticalLayout {
+        padding-left: 30px;
+        padding-right: 30px;
+        padding-top: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "Activity";
+                font-family: Theme.slab;
+                font-size: 24px;
+                font-weight: 600;
+                color: Theme.text-hi;
+                vertical-alignment: center;
+                accessible-role: text;
+            }
+            if root.uncategorized > 0: VerticalLayout {
+                alignment: center;
+                Chip {
+                    max-width: self.preferred-width;
+                    text: root.uncategorized + " to categorize";
+                    attention: true;
+                    mono: true;
+                }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Text {
+                text: root.range-label + " · " + root.week-total;
+                font-family: Theme.mono;
+                font-size: 12px;
+                color: Theme.text-mid;
+                vertical-alignment: center;
+            }
+            Button { text: "‹"; tooltip: "Previous week"; clicked => { root.prev-week(); } }
+            Button { text: "This week"; clicked => { root.this-week(); } }
+            Button { text: "›"; tooltip: "Next week"; clicked => { root.next-week(); } }
+        }
+        ScrollView {
+            vertical-stretch: 1;
+            VerticalLayout {
+                alignment: start;
+                spacing: 16px;
+                padding-bottom: 24px;
+                for day in root.days: Rectangle {
+                    background: Theme.panel;
+                    border-radius: Theme.radius-lg;
+                    border-width: 1px;
+                    border-color: day.today ? Theme.accent-line : Theme.line;
+                    clip: true;
+                    VerticalLayout {
+                        Rectangle {
+                            height: 40px;
+                            background: Theme.raised;
+                            HorizontalLayout {
+                                padding-left: 16px;
+                                padding-right: 10px;
+                                spacing: 10px;
+                                Text {
+                                    text: day.label;
+                                    font-weight: 700;
+                                    font-size: 13px;
+                                    color: day.today ? Theme.accent : Theme.text-hi;
+                                    vertical-alignment: center;
+                                }
+                                if day.location != "": VerticalLayout {
+                                    alignment: center;
+                                    Chip {
+                                        max-width: self.preferred-width;
+                                        dot: day.location == "home" ? Theme.accent : Theme.text-lo;
+                                        text: day.location == "home" ? "Home" : "Office";
+                                        a11y: "Work location: " + day.location + " (click to change)";
+                                        clicked => { root.toggle-location(day.date); }
+                                    }
+                                }
+                                Rectangle { horizontal-stretch: 1; }
+                                Text {
+                                    text: day.total;
+                                    font-family: Theme.mono;
+                                    font-size: 13px;
+                                    color: Theme.text-hi;
+                                    vertical-alignment: center;
+                                }
+                                VerticalLayout {
+                                    alignment: center;
+                                    Button {
+                                        text: "+ Add entry";
+                                        kind: "quiet";
+                                        h: 28px;
+                                        clicked => { root.add-entry(day.date); }
+                                    }
+                                }
+                            }
+                        }
+                        if day.entries.length == 0: Text {
+                            height: 40px;
+                            text: "Nothing tracked.";
+                            color: Theme.text-lo;
+                            font-size: 13px;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                        }
+                        for e[i] in day.entries: EntryLine {
+                            e: e;
+                            zebra: mod(i, 2) == 1;
+                            start-edited(id, t) => { root.start-edited(id, t); }
+                            end-edited(id, t) => { root.end-edited(id, t); }
+                            description-edited(id, t) => { root.description-edited(id, t); }
+                            pick-code(id) => { root.pick-code(id); }
+                            delete(id) => { root.delete(id); }
+                            merge-prev(id) => { root.merge-prev(id); }
+                            resume(id) => { root.resume(id); }
+                            open-break(id) => { root.open-break(id); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -16,12 +16,14 @@ path = "src/main.rs"
 walker-core.workspace = true
 chrono.workspace = true
 png = "0.18"
+tray-icon = "0.29"
 slint = { version = "1.19", default-features = false, features = [
     "std",
     "compat-1-2",
     "backend-winit",
     "renderer-software",
     "accessibility",
+    "unstable-winit-030",
 ] }
 
 [build-dependencies]

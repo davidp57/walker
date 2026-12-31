@@ -19,7 +19,11 @@ cargo build --release -p walker-desktop # target\release\walker.exe
 ```
 
 `walker.exe --snapshot out.png` renders one frame of the window to a PNG and exits (used for visual
-checks and documentation).
+checks and documentation). Options: `--screen activity|period|tasks|codes|settings`,
+`--dialog picker|shortcuts`, `--size 1000x700`. `--hidden` starts in the notification area only.
+
+Only one Walker runs at a time (a lock file in the data folder); a second launch exits. Closing the
+window keeps Walker in the notification area; **Quit Walker** in the icon's menu exits.
 
 ## Data
 

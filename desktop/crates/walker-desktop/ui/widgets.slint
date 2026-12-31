@@ -1,0 +1,286 @@
+import { Theme } from "theme.slint";
+
+// A focus ring drawn around keyboard-focused controls (analysis C41: one visible, consistent ring).
+export component FocusRing inherits Rectangle {
+    in property <bool> shown;
+    in property <length> radius: Theme.radius-md;
+    border-radius: radius + 3px;
+    border-width: shown ? 2px : 0;
+    border-color: Theme.accent;
+    background: transparent;
+}
+
+// kind: "primary" | "ghost" | "danger" | "quiet"
+export component Button inherits Rectangle {
+    in property <string> text;
+    in property <string> kind: "ghost";
+    in property <string> tooltip;
+    in property <bool> enabled: true;
+    in property <length> min-w: 0px;
+    in property <length> h: 32px;
+    callback clicked;
+    forward-focus: fs;
+    accessible-role: button;
+    accessible-label: tooltip != "" ? text + " — " + tooltip : text;
+    accessible-enabled: enabled;
+    accessible-action-default => { if enabled { clicked(); } }
+    min-width: max(min-w, label.preferred-width + (kind == "primary" || kind == "danger" ? 36px : 24px));
+    height: h;
+    border-radius: Theme.radius-md;
+    opacity: enabled ? 1 : 0.45;
+    background: kind == "primary" ? (ta.has-hover && enabled ? Theme.accent.brighter(8%) : Theme.accent)
+        : kind == "danger" ? (ta.has-hover && enabled ? Theme.danger-soft : transparent)
+        : kind == "quiet" ? (ta.has-hover && enabled ? Theme.hover : transparent)
+        : (ta.has-hover && enabled ? Theme.hover : Theme.raised);
+    border-width: kind == "primary" || kind == "quiet" ? 0 : 1px;
+    border-color: kind == "danger" ? Theme.danger : (ta.has-hover ? Theme.accent-line : Theme.line);
+    ta := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+    fs := FocusScope {
+        enabled: root.enabled;
+        key-pressed(e) => {
+            if e.text == " " || e.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { shown: fs.has-focus; x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; }
+    label := Text {
+        text: root.text;
+        color: kind == "primary" ? Theme.on-accent : kind == "danger" ? Theme.danger : (ta.has-hover ? Theme.text-hi : Theme.text);
+        font-size: kind == "primary" ? 14px : 13px;
+        font-weight: kind == "primary" ? 700 : 600;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+    if tooltip != "" && ta.has-hover: Rectangle {
+        y: parent.height + 6px;
+        x: (parent.width - self.width) / 2;
+        width: tip.preferred-width + 16px;
+        height: 24px;
+        background: Theme.raised;
+        border-color: Theme.line;
+        border-width: 1px;
+        border-radius: Theme.radius-sm;
+        z: 100;
+        tip := Text {
+            text: root.tooltip;
+            color: Theme.text;
+            font-size: 11px;
+            vertical-alignment: center;
+            horizontal-alignment: center;
+        }
+    }
+}
+
+// A single-line text field with a placeholder.
+export component Field inherits Rectangle {
+    in-out property <string> text;
+    in property <string> placeholder;
+    in property <string> label;
+    in property <bool> mono;
+    in property <bool> borderless;
+    in property <length> font-px: 14px;
+    in property <TextHorizontalAlignment> align: left;
+    out property <bool> focused: input.has-focus;
+    callback accepted(string);
+    callback edited(string);
+    callback escape();
+    callback focus-lost(string);
+    callback key(KeyEvent) -> bool;
+    public function focus-input() { input.focus(); }
+    public function select-all() { input.select-all(); }
+    public function blur-input() { input.clear-focus(); }
+    forward-focus: input;
+    height: 34px;
+    border-radius: Theme.radius-md;
+    background: borderless ? transparent : Theme.canvas;
+    border-width: borderless && !input.has-focus ? 0 : 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    accessible-role: text-input;
+    accessible-label: label != "" ? label : placeholder;
+    accessible-value: text;
+    fs := FocusScope {
+        capture-key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.escape();
+                return accept;
+            }
+            if root.key(e) { return accept; }
+            reject
+        }
+        input := TextInput {
+            accessible-role: none;
+            x: 10px;
+            width: parent.width - 20px;
+            height: parent.height;
+            vertical-alignment: center;
+            horizontal-alignment: root.align;
+            single-line: true;
+            text <=> root.text;
+            color: Theme.text-hi;
+            selection-background-color: Theme.accent-line;
+            font-family: root.mono ? Theme.mono : Theme.sans;
+            font-size: root.font-px;
+            accepted => { root.accepted(self.text); }
+            edited => { root.edited(self.text); }
+            changed has-focus => {
+                if !self.has-focus { root.focus-lost(self.text); }
+            }
+        }
+    }
+    if root.text == "" && root.placeholder != "": Text {
+        x: 10px;
+        width: parent.width - 20px;
+        height: parent.height;
+        text: root.placeholder;
+        color: Theme.text-lo;
+        font-family: root.mono ? Theme.mono : Theme.sans;
+        font-size: root.font-px;
+        vertical-alignment: center;
+        horizontal-alignment: root.align;
+        overflow: elide;
+    }
+}
+
+// A round colour dot (code identity).
+export component Dot inherits Rectangle {
+    in property <color> fill;
+    in property <length> size: 8px;
+    width: size;
+    Rectangle {
+        y: (parent.height - root.size) / 2;
+        width: root.size;
+        height: root.size;
+        border-radius: root.size / 2;
+        background: root.fill;
+    }
+}
+
+// A pill that opens something (code chip, activity chip, status).
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <string> sub;
+    in property <color> dot: transparent;
+    in property <bool> attention;
+    in property <bool> mono;
+    in property <string> a11y;
+    callback clicked;
+    forward-focus: fs;
+    accessible-role: button;
+    accessible-label: a11y != "" ? a11y : text;
+    accessible-action-default => { clicked(); }
+    height: 28px;
+    min-width: 40px;
+    preferred-width: row.preferred-width;
+    border-radius: 14px;
+    background: attention ? Theme.amber-soft : (ta.has-hover ? Theme.accent-soft : Theme.raised);
+    border-width: 1px;
+    border-color: attention ? Theme.amber-line : (ta.has-hover ? Theme.accent-line : Theme.line-soft);
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if e.text == " " || e.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { shown: fs.has-focus; radius: 14px; x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; }
+    row := HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 12px;
+        spacing: 7px;
+        if root.dot != transparent: Dot { fill: root.dot; }
+        Text {
+            text: root.text;
+            color: root.attention ? Theme.amber : Theme.text-hi;
+            font-family: root.mono ? Theme.mono : Theme.sans;
+            font-size: 12px;
+            font-weight: 600;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        if root.sub != "": Text {
+            text: root.sub;
+            color: Theme.text-mid;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+    }
+}
+
+// Mono uppercase section label (DESIGN.md "Label").
+export component Eyebrow inherits Text {
+    color: Theme.text-lo;
+    font-family: Theme.mono;
+    font-size: 11px;
+    letter-spacing: 1px;
+    vertical-alignment: center;
+}
+
+// A centred modal dialog over a scrim. Esc closes it; a click outside does not (BIZ-059).
+export component Dialog inherits Rectangle {
+    in property <string> title;
+    in property <length> panel-width: 480px;
+    callback close();
+    background: Theme.scrim;
+    TouchArea { }
+    FocusScope {
+        capture-key-pressed(e) => {
+            if e.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+        Rectangle {
+            x: (root.width - self.width) / 2;
+            y: max(24px, (root.height - self.height) / 3);
+            width: min(root.panel-width, root.width - 32px);
+            height: min(body.preferred-height, root.height - 48px);
+            background: Theme.panel;
+            border-radius: 14px;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 44px;
+            drop-shadow-offset-y: 18px;
+            drop-shadow-color: #00000080;
+            accessible-role: groupbox;
+            accessible-label: root.title;
+            body := VerticalLayout {
+                padding: 18px;
+                spacing: 14px;
+                HorizontalLayout {
+                    Text {
+                        text: root.title;
+                        font-family: Theme.slab;
+                        font-size: 17px;
+                        font-weight: 600;
+                        color: Theme.text-hi;
+                        vertical-alignment: center;
+                        horizontal-stretch: 1;
+                    }
+                    Button {
+                        text: "×";
+                        kind: "quiet";
+                        tooltip: "Close (Esc)";
+                        h: 28px;
+                        clicked => { root.close(); }
+                    }
+                }
+                @children
+            }
+        }
+    }
+}

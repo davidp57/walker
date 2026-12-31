@@ -1,0 +1,42 @@
+// Design tokens of DESIGN.md, in both themes (the Two-Theme-One-Hue rule: only surfaces, text and
+// borders invert; the accent is darkened for AA on light, never re-hued).
+
+export global Theme {
+    in-out property <bool> dark: true;
+    in-out property <bool> compact: false;
+
+    out property <color> canvas: dark ? #0e0f13 : #f5f6f8;
+    out property <color> panel: dark ? #15171d : #ffffff;
+    out property <color> raised: dark ? #1b1e26 : #eef0f4;
+    out property <color> hover: dark ? #232733 : #e3e6ec;
+    out property <color> line: dark ? #282c36 : #d8dce3;
+    out property <color> line-soft: dark ? #20242c : #e4e7ed;
+    out property <color> weekend: dark ? #101217 : #e7e9ee;
+    out property <color> text-hi: dark ? #e9ebef : #14161b;
+    out property <color> text: dark ? #b7bdc8 : #3a3f4a;
+    out property <color> text-mid: dark ? #868d9b : #565c68;
+    out property <color> text-lo: dark ? #818897 : #5b6270;
+    // Light accent darkened past #2f6fe0 so white text on it clears AA (analysis C42).
+    out property <color> accent: dark ? #5b9cf6 : #2a64cc;
+    out property <color> accent-soft: dark ? #5b9cf624 : #2a64cc1a;
+    out property <color> accent-line: dark ? #5b9cf66b : #2a64cc59;
+    out property <color> on-accent: dark ? #08131f : #f8fafd;
+    out property <color> amber: dark ? #e8a84b : #8f5710;
+    out property <color> amber-soft: dark ? #e8a84b21 : #8f57101a;
+    out property <color> amber-line: dark ? #e8a84b55 : #8f571052;
+    out property <color> green: dark ? #3fb68b : #0f7050;
+    out property <color> green-soft: dark ? #3fb68b24 : #0f70501f;
+    out property <color> danger: dark ? #e5644e : #b8341f;
+    out property <color> danger-soft: dark ? #e5644e1f : #b8341f14;
+    out property <color> scrim: dark ? #0000009e : #14161b59;
+
+    out property <string> mono: "JetBrains Mono";
+    out property <string> sans: "Hanken Grotesk";
+    out property <string> slab: "Zilla Slab";
+
+    out property <length> radius-sm: 5px;
+    out property <length> radius-md: 9px;
+    out property <length> radius-lg: 13px;
+    out property <length> row-h: compact ? 36px : 44px;
+    out property <length> cell-h: compact ? 28px : 34px;
+}

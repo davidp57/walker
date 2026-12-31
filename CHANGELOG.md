@@ -19,6 +19,14 @@ All notable changes to Walker are documented here. Format loosely follows
   first launch it imports the server version's `%APPDATA%\Walker\walker.db` once — codes real and
   virtual, activities, reference catalog, entries and the running Timer, tasks, absences, settings and
   checklist ticks — from a backup copy made first; the original is only ever read.
+- **Native version: Timer, Activity and the notification area.** The window has the Timer bar (one-click
+  Start, Stop always visible, discard with Undo, editable start time, Switch blocks that hide rather
+  than squeeze when space runs out), the Activity list by week (inline times and descriptions,
+  overlaps flagged, merge with the previous entry, breaks, resume, delete with Undo, per-day add and
+  work location), and a code picker driven by the keyboard (type, ↑/↓, Enter, Esc) whose rows pick
+  code and activity in one gesture, with likely codes first and the reference catalog after.
+  Closing the window keeps Walker in the notification area, whose icon shows the Timer and offers
+  Start/Stop, Open and Quit. Ctrl+Enter, Ctrl+K, Ctrl+1…5 and F1 (the shortcut list) work everywhere.
 
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you
