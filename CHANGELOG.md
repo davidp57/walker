@@ -5,6 +5,8 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [2.0.1] - 2026-12-31
+
 ### Fixed
 
 - **Native version: Activity shows your whole history again.** It showed only the current week, so
