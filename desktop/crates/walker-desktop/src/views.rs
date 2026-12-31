@@ -199,11 +199,13 @@ pub fn pick_rows(
     query: &str,
     now: NaiveDateTime,
     first: Option<i64>,
+    real_only: bool,
 ) -> walker_core::store::Result<Vec<PickRow>> {
     let q = normalize_for_search(query);
-    let codes: Vec<Code> = store.codes()?.into_iter().filter(Code::is_pickable).collect();
+    let codes: Vec<Code> =
+        store.codes()?.into_iter().filter(|c| c.is_pickable() && !(real_only && c.is_virtual())).collect();
     let mut rows = Vec::new();
-    if q.is_empty() {
+    if q.is_empty() && !real_only {
         let settings = store.settings()?;
         let likely = likely_codes(
             &store.rankable_codes()?,

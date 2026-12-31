@@ -9,8 +9,11 @@ import { TimerBar } from "timer_bar.slint";
 import { ActivityScreen } from "activity.slint";
 import { CodePicker } from "picker.slint";
 import { PeriodScreen } from "period.slint";
+import { CatalogApi, CatalogScreen, CodeEditor, BlockingDialog, ImportDialog } from "codes.slint";
+import { TasksApi, TasksScreen, TaskEditor } from "tasks.slint";
+import { SettingsApi, SettingsScreen } from "settings.slint";
 
-export { Theme, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
+export { Theme, CatalogApi, TasksApi, SettingsApi, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
 
 component NavItem inherits Rectangle {
     in property <string> text;
@@ -183,15 +186,21 @@ export component AppWindow inherits Window {
     callback period-toggle-cell(int, string, string, bool);
     callback period-reset-confirmed();
     callback copy-text(string);
+    callback open-help();
+    // The system scheme, captured before Palette is aligned on the chosen theme.
+    property <bool> system-dark;
     callback undo();
     callback dismiss-toast();
 
+    function apply-theme() {
+        Theme.dark = theme-pref == "system" ? system-dark : theme-pref == "dark";
+        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    }
     init => {
-        Theme.dark = theme-pref == "system" ? Palette.color-scheme != ColorScheme.light : theme-pref == "dark";
+        system-dark = Palette.color-scheme != ColorScheme.light;
+        apply-theme();
     }
-    changed theme-pref => {
-        Theme.dark = theme-pref == "system" ? Palette.color-scheme != ColorScheme.light : theme-pref == "dark";
-    }
+    changed theme-pref => { apply-theme(); }
     changed compact => { Theme.compact = compact; }
 
     FocusScope {
@@ -255,6 +264,7 @@ export component AppWindow inherits Window {
                     NavItem { text: "Code catalog"; shortcut: "^4"; active: root.screen == "codes"; clicked => { root.navigate("codes"); } }
                     NavItem { text: "Settings"; shortcut: "^5"; active: root.screen == "settings"; clicked => { root.navigate("settings"); } }
                     Rectangle { vertical-stretch: 1; }
+                    NavItem { text: "Help (documentation)"; clicked => { root.open-help(); } }
                     NavItem { text: "Keyboard shortcuts"; shortcut: "F1"; clicked => { root.dialog = "shortcuts"; } }
                     Text {
                         text: "native " + root.version;
@@ -330,13 +340,9 @@ export component AppWindow inherits Window {
                     copy(t) => { root.copy-text(t); }
                     toggle-location(d) => { root.toggle-location(d); }
                 }
-                if root.screen != "activity" && root.screen != "period": Rectangle {
-                    vertical-stretch: 1;
-                    Text {
-                        text: "This screen arrives in a later step.";
-                        color: Theme.text-lo;
-                    }
-                }
+                if root.screen == "codes": CatalogScreen { vertical-stretch: 1; }
+                if root.screen == "tasks": TasksScreen { vertical-stretch: 1; }
+                if root.screen == "settings": SettingsScreen { vertical-stretch: 1; }
             }
         }
 
@@ -385,6 +391,11 @@ export component AppWindow inherits Window {
                 Button { text: "Insert break"; kind: "primary"; clicked => { root.confirm-break(); } }
             }
         }
+
+        if root.dialog == "code-editor": CodeEditor { close => { root.close-dialog(); } }
+        if root.dialog == "blocking": BlockingDialog { close => { root.close-dialog(); } }
+        if root.dialog == "import": ImportDialog { close => { root.close-dialog(); } }
+        if root.dialog == "task-editor": TaskEditor { close => { root.close-dialog(); } }
 
         if root.dialog == "reset": Dialog {
             title: "Clear " + root.period-entered + " ticks?";

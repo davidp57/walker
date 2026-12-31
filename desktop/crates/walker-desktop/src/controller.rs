@@ -18,21 +18,34 @@ pub fn now() -> NaiveDateTime {
 
 /// What the code picker is choosing for.
 #[derive(Clone, Copy, PartialEq, Eq)]
-enum PickTarget {
+pub enum PickTarget {
     Timer,
     Entry(i64),
+    /// The real code behind a virtual code being edited.
+    Backing,
+    /// Where the entries of a code being deleted go.
+    Reassign,
+    /// The code of the task being edited.
+    TaskCode,
 }
 
 /// One step that can be undone.
 pub enum Undo {
+    Task(walker_core::store::Task),
     Entries { removed: Vec<Entry>, created: Vec<i64>, updated: Vec<Entry> },
     Marks { on: NaiveDate, marks: Vec<ChecklistMark> },
 }
 
-struct UiState {
+pub struct UiState {
     week: NaiveDate,
     period_on: NaiveDate,
-    pick_target: PickTarget,
+    pub pick_target: PickTarget,
+    pub edit_code: Option<i64>,
+    pub backing: Option<i64>,
+    pub deleting_code: Option<i64>,
+    pub reassign: Option<(i64, String)>,
+    pub edit_task: Option<i64>,
+    pub task_code: Option<i64>,
     break_entry: Option<i64>,
     undo: Option<Undo>,
     toast_serial: u64,
@@ -42,7 +55,7 @@ struct UiState {
 pub struct Ctrl {
     pub store: RefCell<Store>,
     pub ui: slint::Weak<AppWindow>,
-    state: RefCell<UiState>,
+    pub state: RefCell<UiState>,
 }
 
 type Res<T> = walker_core::store::Result<T>;
@@ -56,6 +69,12 @@ impl Ctrl {
                 week: views::week_start(now().date()),
                 period_on: now().date(),
                 pick_target: PickTarget::Timer,
+                edit_code: None,
+                backing: None,
+                deleting_code: None,
+                reassign: None,
+                edit_task: None,
+                task_code: None,
                 break_entry: None,
                 undo: None,
                 toast_serial: 0,
@@ -64,7 +83,7 @@ impl Ctrl {
         })
     }
 
-    fn ui(&self) -> AppWindow {
+    pub fn ui(&self) -> AppWindow {
         self.ui.upgrade().expect("window alive")
     }
 
@@ -99,7 +118,7 @@ impl Ctrl {
     }
 
     /// Run a store action; show its error, if any, as a toast; refresh everything after.
-    fn act<T>(self: &Rc<Self>, f: impl FnOnce(&mut Store) -> Res<T>) -> Option<T> {
+    pub fn act<T>(self: &Rc<Self>, f: impl FnOnce(&mut Store) -> Res<T>) -> Option<T> {
         let out = f(&mut self.store.borrow_mut());
         match out {
             Ok(v) => {
@@ -149,6 +168,7 @@ impl Ctrl {
             ui.set_period_entered(p.entered);
             ui.set_period_count(p.count);
         }
+        crate::screens::refresh(self, &store, &settings, n.date())?;
         self.refresh_timer(&store, n)?;
         self.state.borrow_mut().last_minute = minute_of(n);
         Ok(())
@@ -212,7 +232,7 @@ impl Ctrl {
         }
     }
 
-    fn open_picker(self: &Rc<Self>, target: PickTarget) {
+    pub fn open_picker(self: &Rc<Self>, target: PickTarget) {
         self.state.borrow_mut().pick_target = target;
         let ui = self.ui();
         ui.set_pick_query(ss(""));
@@ -221,11 +241,13 @@ impl Ctrl {
     }
 
     fn search(self: &Rc<Self>, query: String) {
-        let first = match self.state.borrow().pick_target {
+        let target = self.state.borrow().pick_target;
+        let first = match target {
             PickTarget::Timer => self.store.borrow().running().ok().flatten().and_then(|e| e.code_id),
             PickTarget::Entry(id) => self.store.borrow().entry(id).ok().and_then(|e| e.code_id),
+            _ => None,
         };
-        let rows = views::pick_rows(&self.store.borrow(), &query, now(), first);
+        let rows = views::pick_rows(&self.store.borrow(), &query, now(), first, target == PickTarget::Backing);
         match rows {
             Ok(rows) => {
                 let ui = self.ui();
@@ -237,9 +259,19 @@ impl Ctrl {
         }
     }
 
+    /// The dialog a picker opened from returns to, if any.
+    pub fn picker_parent(&self) -> &'static str {
+        match self.state.borrow().pick_target {
+            PickTarget::Backing => "code-editor",
+            PickTarget::Reassign => "blocking",
+            PickTarget::TaskCode => "task-editor",
+            _ => "",
+        }
+    }
+
     fn picked(self: &Rc<Self>, code: i64, activity: String) {
         let target = self.state.borrow().pick_target;
-        self.ui().set_dialog(ss(""));
+        self.ui().set_dialog(ss(self.picker_parent()));
         let activity = (!activity.is_empty()).then_some(activity);
         match target {
             PickTarget::Timer => {
@@ -280,10 +312,20 @@ impl Ctrl {
                     )
                 });
             }
+            PickTarget::Backing => self.set_backing(code),
+            PickTarget::Reassign => self.set_reassign(code, activity),
+            PickTarget::TaskCode => self.set_task_code(Some(code)),
         }
     }
 
     fn picked_reference(self: &Rc<Self>, number: String) {
+        if self.state.borrow().pick_target == PickTarget::Backing {
+            if let Some(id) = self.act(|s| s.add_from_reference(&number, true)) {
+                self.ui().set_dialog(ss("code-editor"));
+                self.set_backing(id);
+            }
+            return;
+        }
         if self.act(|s| s.add_from_reference(&number, false)).is_some() {
             let ui = self.ui();
             ui.set_pick_query(ss(&number));
@@ -441,6 +483,7 @@ impl Ctrl {
                 self.act(|s| s.restore_entries(&removed, &created, &updated)).is_some()
             }
             Some(Undo::Marks { on, marks }) => self.act(|s| s.restore_marks(on, &marks)).is_some(),
+            Some(Undo::Task(t)) => self.act(|s| s.restore_task(&t)).is_some(),
             None => false,
         };
         if done {
@@ -557,7 +600,17 @@ impl Ctrl {
         on!(on_picked, |me, code, activity| me.picked(i64::from(code), activity.to_string()));
         on!(on_picked_reference, |me, n| me.picked_reference(n.to_string()));
         on!(on_confirm_break, |me| me.confirm_break());
-        on!(on_close_dialog, |me| me.ui().set_dialog(ss("")));
+        on!(on_close_dialog, |me| {
+            let ui = me.ui();
+            let back = if ui.get_dialog() == "picker" { me.picker_parent() } else { "" };
+            ui.set_dialog(ss(back));
+        });
+        on!(on_open_help, |me| {
+            if let Err(e) = std::process::Command::new("explorer").arg("https://davidp57.github.io/walker/").spawn() {
+                me.toast(&format!("Could not open the documentation: {e}"), true, None);
+            }
+        });
+        crate::screens::wire(self);
         on!(on_undo, |me| me.undo());
         on!(on_period_prev, |me| me.shift_period(-1));
         on!(on_period_next, |me| me.shift_period(1));

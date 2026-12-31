@@ -2,6 +2,7 @@
 
 mod controller;
 mod data;
+mod screens;
 mod snapshot;
 mod tray;
 mod views;
