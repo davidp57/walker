@@ -5,6 +5,7 @@
 //! `tests/fixtures/domain_cases/` (see `tests/domain_cases.rs`).
 
 pub mod enter_order;
+pub mod http;
 pub mod likely;
 pub mod overlaps;
 pub mod palette;

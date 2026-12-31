@@ -5132,8 +5132,10 @@ dependencies = [
 name = "walker-desktop"
 version = "0.1.0"
 dependencies = [
+ "arboard",
  "chrono",
  "png",
+ "serde_json",
  "slint",
  "slint-build",
  "tray-icon",

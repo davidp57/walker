@@ -55,10 +55,10 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     let (store, import_message) = data::open()?;
     let ctrl = controller::Ctrl::new(store, &app);
     ctrl.wire();
-    ctrl.refresh();
     if let Some(screen) = &args.screen {
         app.set_screen(screen.into());
     }
+    ctrl.refresh();
     if let Some(message) = import_message {
         ctrl.toast(&message, message.contains("could not"), None);
     }
@@ -98,6 +98,15 @@ fn main() -> Result<(), Box<dyn std::error::Error>> {
     }
 
     tray::install(ctrl.clone())?;
+    let api = ctrl.store.borrow().settings().map(|s| (s.http_api_enabled, s.http_api_port));
+    if let Ok((true, port)) = api {
+        let on_change = std::sync::Arc::new(|| {
+            let _ = slint::invoke_from_event_loop(tray::refresh);
+        });
+        if let Err(e) = walker_core::http::serve(dir.join("walker.db"), port, on_change) {
+            ctrl.toast(&format!("Local API not started on port {port}: {e}. Change the port in Settings."), true, None);
+        }
+    }
     // Closing the window keeps Walker in the notification area; Quit is in the icon's menu.
     {
         let weak = std::rc::Rc::downgrade(&ctrl);

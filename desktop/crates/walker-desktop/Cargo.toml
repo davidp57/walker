@@ -15,8 +15,10 @@ path = "src/main.rs"
 [dependencies]
 walker-core.workspace = true
 chrono.workspace = true
+serde_json.workspace = true
 png = "0.18"
 tray-icon = "0.29"
+arboard = { version = "3", default-features = false }
 slint = { version = "1.19", default-features = false, features = [
     "std",
     "compat-1-2",
