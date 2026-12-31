@@ -166,11 +166,13 @@ component EntryLine inherits Rectangle {
 export component ActivityScreen inherits Rectangle {
     in property <[DayGroup]> days;
     in property <string> range-label;
-    in property <string> week-total;
+    in property <bool> has-more;
+    in property <bool> following-today;
+    in-out property <string> jump-date;
     in property <int> uncategorized;
-    callback prev-week();
-    callback next-week();
-    callback this-week();
+    callback load-more();
+    callback go-to-date(string);
+    callback go-today();
     callback add-entry(string);
     callback toggle-location(string);
     callback start-edited(int, string);
@@ -209,18 +211,30 @@ export component ActivityScreen inherits Rectangle {
             }
             Rectangle { horizontal-stretch: 1; }
             Text {
-                text: root.range-label + " · " + root.week-total;
+                text: root.range-label;
                 font-family: Theme.mono;
                 font-size: 12px;
                 color: Theme.text-mid;
                 vertical-alignment: center;
             }
-            Button { text: "‹"; tooltip: "Previous week"; clicked => { root.prev-week(); } }
-            Button { text: "This week"; clicked => { root.this-week(); } }
-            Button { text: "›"; tooltip: "Next week"; clicked => { root.next-week(); } }
+            Field {
+                width: 150px;
+                mono: true;
+                text <=> root.jump-date;
+                placeholder: "Go to YYYY-MM-DD";
+                label: "Go to a date (YYYY-MM-DD)";
+                accepted(t) => { root.go-to-date(t); }
+            }
+            if !root.following-today: Button { text: "Today"; tooltip: "Back to today"; clicked => { root.go-today(); } }
         }
-        ScrollView {
+        // The whole history, newest day first. Earlier days load as the list nears its end.
+        history := ScrollView {
             vertical-stretch: 1;
+            changed content-y => {
+                if root.has-more && self.content-height + self.content-y - self.visible-height < 600px {
+                    root.load-more();
+                }
+            }
             VerticalLayout {
                 alignment: start;
                 spacing: 16px;
@@ -296,6 +310,16 @@ export component ActivityScreen inherits Rectangle {
                             open-break(id) => { root.open-break(id); }
                         }
                     }
+                }
+                if root.has-more: HorizontalLayout {
+                    alignment: center;
+                    Button { text: "Load earlier days"; clicked => { root.load-more(); } }
+                }
+                if !root.has-more && root.days.length > 0: Text {
+                    text: "Start of your history.";
+                    color: Theme.text-lo;
+                    font-size: 12px;
+                    horizontal-alignment: center;
                 }
             }
         }

@@ -136,6 +136,16 @@ impl Store {
         Ok(stmt.query_map(params![date_str(start), date_str(end)], entry)?.collect::<rusqlite::Result<_>>()?)
     }
 
+    /// The most recent `limit` days that hold at least one Entry, on or before `on_or_before`,
+    /// newest first — the pages of the Activity history.
+    pub fn entry_days(&self, on_or_before: NaiveDate, limit: usize) -> Result<Vec<NaiveDate>> {
+        let mut stmt =
+            self.conn.prepare("SELECT DISTINCT date FROM entries WHERE date <= ?1 ORDER BY date DESC LIMIT ?2")?;
+        let rows =
+            stmt.query_map(params![date_str(on_or_before), limit as i64], |r| parse_date(&r.get::<_, String>(0)?))?;
+        Ok(rows.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// Every Entry (for habit ranking and recency).
     pub fn all_entries(&self) -> Result<Vec<Entry>> {
         let mut stmt = self.conn.prepare(&format!("{SELECT} ORDER BY date, start_minute, id"))?;

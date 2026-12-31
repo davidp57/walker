@@ -22,7 +22,7 @@ The primary version of Walker (ADR-0017): a single `walker.exe`, written in Rust
 
 | Screen | Shortcut | What it does |
 |---|---|---|
-| Activity | Ctrl+1 | The week's entries, newest first: edit times and descriptions inline, pick codes, merge, break, resume, delete with Undo, set the day's work location. |
+| Activity | Ctrl+1 | Your whole history, newest day first, loaded as you scroll; Go to a date: edit times and descriptions inline, pick codes, merge, break, resume, delete with Undo, set the day's work location. |
 | Timesheet period | Ctrl+2 | Review by code, or Enter in the Timesheet system with ticks and optional quarter-hour rounding. |
 | Tasks | Ctrl+3 | List or board; start a Timer on a task; recurring tasks roll forward. |
 | Code catalog | Ctrl+4 | Real and virtual codes, retire, guarded delete, catalog import. |
