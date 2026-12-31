@@ -34,11 +34,6 @@ pub fn minute_of(now: NaiveDateTime) -> i32 {
     (now.hour() * 60 + now.minute()) as i32
 }
 
-/// Monday of `on`'s week.
-pub fn week_start(on: NaiveDate) -> NaiveDate {
-    on - Duration::days(i64::from(on.weekday().num_days_from_monday()))
-}
-
 /// The effective work location of a day: an explicit choice, else the weekly rhythm. `None` for a
 /// day that is not worked (off day or Absence).
 pub fn location_of(
@@ -60,22 +55,41 @@ pub fn location_of(
 pub struct ActivityView {
     pub days: Vec<DayGroup>,
     pub range_label: String,
-    pub week_total: String,
+    pub has_more: bool,
 }
 
-/// The visible week, newest day first, newest entry first within a day (BIZ-060).
-pub fn activity(store: &Store, week: NaiveDate, now: NaiveDateTime) -> walker_core::store::Result<ActivityView> {
-    let end = week + Duration::days(6);
+/// How many days that hold entries one page of the Activity history adds.
+pub const HISTORY_PAGE: usize = 14;
+
+/// The days the Activity history shows: the anchor (today, or the date jumped to) even when empty,
+/// then the days holding entries, newest first.
+pub fn history_days(anchor: NaiveDate, entry_days: &[NaiveDate]) -> Vec<NaiveDate> {
+    let mut days: Vec<NaiveDate> =
+        std::iter::once(anchor).chain(entry_days.iter().copied().filter(|d| *d <= anchor)).collect();
+    days.sort_unstable_by(|a, b| b.cmp(a));
+    days.dedup();
+    days
+}
+
+/// The Activity history from `anchor` back, `day_count` days with entries; newest day first,
+/// newest entry first within a day (BIZ-060).
+pub fn activity(
+    store: &Store,
+    anchor: NaiveDate,
+    day_count: usize,
+    now: NaiveDateTime,
+) -> walker_core::store::Result<ActivityView> {
+    let shown = history_days(anchor, &store.entry_days(anchor, day_count)?);
+    let oldest = *shown.last().unwrap_or(&anchor);
+    let has_more = !store.entry_days(oldest - Duration::days(1), 1)?.is_empty();
     let codes: HashMap<i64, Code> = store.codes()?.into_iter().map(|c| (c.id, c)).collect();
     let tasks: HashMap<i64, String> = store.tasks()?.into_iter().map(|t| (t.id, t.title)).collect();
     let settings = store.settings()?;
-    let explicit: HashMap<NaiveDate, WorkLocation> = store.work_locations(week, end)?.into_iter().collect();
-    let entries = store.entries_between(week, end)?;
+    let explicit: HashMap<NaiveDate, WorkLocation> = store.work_locations(oldest, anchor)?.into_iter().collect();
+    let entries = store.entries_between(oldest, anchor)?;
     let today = now.date();
-    let mut week_minutes = 0;
     let mut days = Vec::new();
-    for offset in (0..7).rev() {
-        let day = week + Duration::days(offset);
+    for day in shown.iter().copied() {
         let mut list: Vec<_> = entries.iter().filter(|e| e.date == day).cloned().collect();
         if day > today && list.is_empty() {
             continue;
@@ -84,7 +98,6 @@ pub fn activity(store: &Store, week: NaiveDate, now: NaiveDateTime) -> walker_co
             if e.is_running() && e.date == today { (minute_of(now) - e.start).max(0) } else { e.minutes() }
         };
         let total: i32 = list.iter().map(live).sum();
-        week_minutes += total;
         let overlaps = detect_overlaps(
             &list.iter().map(|e| Interval { id: e.id, start: e.start, end: e.end }).collect::<Vec<_>>(),
         );
@@ -130,11 +143,12 @@ pub fn activity(store: &Store, week: NaiveDate, now: NaiveDateTime) -> walker_co
             entries: model(rows),
         });
     }
-    Ok(ActivityView {
-        days,
-        range_label: format!("{} – {}", week.format("%d %b"), end.format("%d %b %Y")),
-        week_total: format_duration(week_minutes),
-    })
+    let range_label = if oldest == anchor {
+        anchor.format("%a %d %b %Y").to_string()
+    } else {
+        format!("{} – {}", oldest.format("%d %b %Y"), anchor.format("%d %b %Y"))
+    };
+    Ok(ActivityView { days, range_label, has_more })
 }
 
 /// Completed Entries of the last 31 days still missing a code or an activity.
@@ -418,4 +432,20 @@ pub fn period(
         entered,
         count,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn d(s: &str) -> NaiveDate {
+        NaiveDate::parse_from_str(s, "%Y-%m-%d").unwrap()
+    }
+
+    #[test]
+    fn history_shows_the_anchor_then_days_with_entries_newest_first() {
+        let shown = history_days(d("2026-12-31"), &[d("2026-12-30"), d("2026-12-15"), d("2026-12-31")]);
+        assert_eq!(shown, vec![d("2026-12-31"), d("2026-12-30"), d("2026-12-15")]);
+        assert_eq!(history_days(d("2026-12-20"), &[d("2026-12-15")]), vec![d("2026-12-20"), d("2026-12-15")]);
+    }
 }

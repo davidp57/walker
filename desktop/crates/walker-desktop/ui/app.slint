@@ -124,7 +124,9 @@ export component AppWindow inherits Window {
     // Activity
     in property <[DayGroup]> days;
     in property <string> range-label;
-    in property <string> week-total;
+    in property <bool> history-has-more;
+    in property <bool> history-following-today: true;
+    in-out property <string> history-jump-date;
     in property <int> uncategorized;
 
     // Timesheet period
@@ -161,9 +163,9 @@ export component AppWindow inherits Window {
     callback timer-start-edited(string);
     callback open-timer-picker();
     callback switch-to(int, string);
-    callback prev-week();
-    callback next-week();
-    callback this-week();
+    callback history-load-more();
+    callback history-go-to-date(string);
+    callback history-go-today();
     callback add-entry(string);
     callback toggle-location(string);
     callback entry-start-edited(int, string);
@@ -306,11 +308,13 @@ export component AppWindow inherits Window {
                     vertical-stretch: 1;
                     days: root.days;
                     range-label: root.range-label;
-                    week-total: root.week-total;
+                    has-more: root.history-has-more;
+                    following-today: root.history-following-today;
+                    jump-date <=> root.history-jump-date;
                     uncategorized: root.uncategorized;
-                    prev-week => { root.prev-week(); }
-                    next-week => { root.next-week(); }
-                    this-week => { root.this-week(); }
+                    load-more => { root.history-load-more(); }
+                    go-to-date(d) => { root.history-go-to-date(d); }
+                    go-today => { root.history-go-today(); }
                     add-entry(d) => { root.add-entry(d); }
                     toggle-location(d) => { root.toggle-location(d); }
                     start-edited(id, t) => { root.entry-start-edited(id, t); }

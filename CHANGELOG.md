@@ -5,6 +5,13 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+### Fixed
+
+- **Native version: Activity shows your whole history again.** It showed only the current week, so
+  the days before looked lost after the switch from the web version (the data was there). Activity
+  now lists every day that holds entries, newest first; earlier days load as you scroll down (or with
+  **Load earlier days**), and **Go to** jumps to any date, with **Today** to come back.
+
 ## [2.0.0] - 2026-12-31
 
 ### Added
