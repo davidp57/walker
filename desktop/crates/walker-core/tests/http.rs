@@ -77,6 +77,8 @@ fn serves_period_checklist_and_codes_like_the_server() {
     assert_eq!(period["start"], "2026-12-16");
     assert_eq!(period["rows"][0]["timesheet_code_id"], v, "the period grid keeps virtual codes");
     assert_eq!(period["rows"][0]["minutes_by_day"]["16"], 60);
+    assert_eq!(period["work_location_by_day"]["16"], "office", "a working day follows the rhythm");
+    assert!(period["work_location_by_day"].get("19").is_none(), "a Saturday has no location");
 
     let (_, checklist) = call(port, "GET", "/api/period/2026-12-20/checklist", None);
     assert_eq!(checklist["total"], 1);

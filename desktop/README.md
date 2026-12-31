@@ -8,6 +8,29 @@ The primary version of Walker (ADR-0017): a single `walker.exe`, written in Rust
 | `crates/walker-core` | Domain rules and storage. No UI. |
 | `crates/walker-desktop` | The application (`walker.exe`): window, notification-area icon, local HTTP API. |
 
+## Install on your machine
+
+1. Take `walker.exe` from the **Desktop** CI run's artifact (`walker-desktop-<sha>`), or build it
+   (below): `desktop\target\release\walker.exe`.
+2. Put it anywhere, for example `%LOCALAPPDATA%\Programs\Walker\walker.exe`, and start it.
+3. On the first start it imports the server version's data once (see **Data**). Quit the server
+   version first if you want the T&E script to reach the native API on port 8000.
+4. Settings → **Start Walker when Windows starts** adds it to your Windows start-up, in the
+   notification area.
+
+## Screens
+
+| Screen | Shortcut | What it does |
+|---|---|---|
+| Activity | Ctrl+1 | The week's entries, newest first: edit times and descriptions inline, pick codes, merge, break, resume, delete with Undo, set the day's work location. |
+| Timesheet period | Ctrl+2 | Review by code, or Enter in the Timesheet system with ticks and optional quarter-hour rounding. |
+| Tasks | Ctrl+3 | List or board; start a Timer on a task; recurring tasks roll forward. |
+| Code catalog | Ctrl+4 | Real and virtual codes, retire, guarded delete, catalog import. |
+| Home planner | Ctrl+5 | The year's home-working days against an allowance (issue #184). |
+| Settings | Ctrl+6 | Rhythm, period, theme, density, task states, absences, home days, start-up, local API. |
+
+Ctrl+Enter starts or stops the Timer, Ctrl+K picks its code, F1 lists the shortcuts.
+
 ## Build and run
 
 Requires Rust (stable, MSVC toolchain).
@@ -19,7 +42,7 @@ cargo build --release -p walker-desktop # target\release\walker.exe
 ```
 
 `walker.exe --snapshot out.png` renders one frame of the window to a PNG and exits (used for visual
-checks and documentation). Options: `--screen activity|period|tasks|codes|settings`,
+checks and documentation). Options: `--screen activity|period|tasks|codes|planner|settings`,
 `--dialog picker|shortcuts`, `--size 1000x700`. `--hidden` starts in the notification area only.
 
 Only one Walker runs at a time (a lock file in the data folder); a second launch exits. Closing the
@@ -96,3 +119,25 @@ multiplexing = false
 The `libloading 0.8.9` crate archive is truncated by one such proxy. `desktop/Cargo.toml` therefore
 takes it from its official Git tag (`[patch.crates-io]`), which works everywhere; it is only reachable
 through Slint's optional GPU renderers and is never compiled into Walker.
+
+## Differences from the server version
+
+The native version covers the daily loop end to end. These server features are absent or simpler:
+
+| Area | Server version | Native version |
+|---|---|---|
+| Users | Organizations, SSO, several users | One user, no sign-in (by design, ADR-0017) |
+| Access | Browser, phone layout, Docker | This PC only; the local API answers the T&E script's routes only |
+| Data | Its own database | Its own database, imported once; nothing flows back |
+| Task description | Markdown editor, clickable links | Plain text |
+| Task board | Drag and drop | Buttons ‹ › on each card |
+| Task list | Group-by and sort options, tag autocomplete | Sorted by due date, then title |
+| Due dates | Badge in the navigation, start-up reminder | Relative labels in the list and on cards |
+| Entry editing | Editor dialog (date, times, code, description) | Inline times and description; an entry cannot move to another day |
+| Breaks | The hole can be filled with another code | The hole stays untracked |
+| Overnight Timer | Asks for the real end time | Closes at zero minutes, to correct by hand |
+| Period grid | Live running cell, cell entry list, per-day add | Completed entries only; add entries from Activity |
+| Code totals | Per date range and activity | All-time total per code |
+| Retiring a code | Can move the open period's entries | Retire or restore only |
+| Catalog import | Orphaned-codes dialog with actions | The orphaned codes are named in the import result |
+| Work location (#184) | — | Per day, weekly rhythm, yearly planner and allowance |

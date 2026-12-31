@@ -31,6 +31,7 @@ slint = { version = "1.19", default-features = false, features = [
 
 [build-dependencies]
 slint-build = "1.19"
+winresource = "0.1"
 
 [lints]
 workspace = true
