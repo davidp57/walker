@@ -12,6 +12,9 @@ plus an **entry checklist**. It **replaces Clockify** (see
 
 - **Stack**: Python 3.13+ · FastAPI + Uvicorn (JSON API) · SQLAlchemy 2.0 + Alembic · SQLite (POC) ·
   pip + venv (PEP 621) · React 19 + Vite + TypeScript (SPA) · Docker.
+- **Native version** (primary, ADR-0017): Rust + Slint (software rendering) in `desktop/` — one
+  `walker.exe`, its own SQLite schema. The server version above is maintained for fixes only. See
+  `desktop/README.md`.
 - **Repository**: GitHub. Use the `gh` CLI.
 - **OS**: Windows + PowerShell. Activate the venv with `.\.venv\Scripts\Activate.ps1`. After a
   version bump, reinstall the package: `pip install -e .`.
@@ -47,6 +50,10 @@ Invariants baked into ADRs:
 
 - Python: `ruff check`, `ruff format`, `mypy`, `pytest`.
 - Frontend (`cd frontend`): `npm run lint`, `npm run format:check`, `npm run build`, `npm run test`.
+- Desktop (`cd desktop`): `cargo fmt --all --check`, `cargo clippy --all-targets -- -D warnings`,
+  `cargo test`.
+- Domain rules are shared as data in `tests/fixtures/domain_cases/` (read by the Rust, pytest and
+  Vitest suites): change a rule's case file first.
 
 - Ruff with a 120-character line limit; mypy strict.
 - Type annotations mandatory, with explicit return types; modern unions (`Path | None`).

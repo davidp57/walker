@@ -482,6 +482,75 @@ describe('App — entry mutation safety (BIZ-011)', () => {
   })
 })
 
+describe('App — undo for one-click destructive actions (BIZ-095)', () => {
+  it('discarding the running Timer offers an undo that brings it back as it was', async () => {
+    const running: Entry = {
+      id: '77',
+      date: TODAY_ISO,
+      start: 480,
+      end: null,
+      codeId: realCode.id,
+      activity: 'Bug fixing',
+      description: 'deep work',
+      taskId: null,
+    }
+    mockBaseApi([realCode], [running])
+    const deleteEntry = vi.spyOn(api, 'deleteEntry').mockResolvedValue(undefined)
+    const startTimer = vi
+      .spyOn(api, 'startTimer')
+      .mockResolvedValue({ ...running, id: '78', start: 600, codeId: null, activity: null })
+    const patchEntry = vi.spyOn(api, 'patchEntry').mockResolvedValue({ ...running, id: '78' })
+
+    render(<App />)
+
+    fireEvent.click(await screen.findByRole('button', { name: 'Discard timer' }))
+    await waitFor(() => expect(deleteEntry).toHaveBeenCalledWith('77'))
+    expect(await screen.findByText('Timer discarded.')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() => expect(startTimer).toHaveBeenCalledOnce())
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith('78', {
+        date: TODAY_ISO,
+        start: 480,
+        codeId: realCode.id,
+        activity: 'Bug fixing',
+        description: 'deep work',
+        taskId: null,
+      }),
+    )
+  })
+
+  it('clearing the checklist offers an undo that re-ticks exactly what was ticked', async () => {
+    mockBaseApi([realCode], [])
+    vi.spyOn(api, 'fetchChecklist').mockResolvedValue({ '1|Bug fixing#3': true })
+    const resetChecklist = vi.spyOn(api, 'resetChecklist').mockResolvedValue(undefined)
+    const toggleChecklist = vi.spyOn(api, 'toggleChecklist').mockResolvedValue(undefined)
+
+    render(<App />)
+
+    await clickNav('Timesheet period')
+    fireEvent.click(await screen.findByRole('button', { name: 'Enter in Timesheet system' }))
+    fireEvent.click(await screen.findByText('Reset'))
+    fireEvent.click(screen.getByTestId('checklist-reset-confirm'))
+
+    await waitFor(() => expect(resetChecklist).toHaveBeenCalledOnce())
+    expect(await screen.findByText('Checklist cleared (1 tick).')).toBeInTheDocument()
+
+    fireEvent.click(screen.getByRole('button', { name: 'Undo' }))
+
+    await waitFor(() =>
+      expect(toggleChecklist).toHaveBeenCalledWith(expect.any(String), {
+        timesheet_code_id: 1,
+        activity: 'Bug fixing',
+        day: 3,
+        entered: true,
+      }),
+    )
+  })
+})
+
 describe('App — Timesheet period screen (BIZ-007)', () => {
   it('renders the unified Timesheet period screen in Review mode by default, with no Enter in Timesheet system nav item', async () => {
     mockBaseApi([realCode], [uncategorizedEntry])
@@ -1135,6 +1204,60 @@ describe('App — the running entry owns its categorization (BIZ-085)', () => {
         expect.objectContaining({ codeId: blockCode.id, activity: 'Design', description: '' }),
       ),
     )
+  })
+
+  // BIZ-094: "from now" in the chip's activity menu — same code, other activity, new segment.
+  it('"from now" closes the running segment and continues with the other activity and the same description', async () => {
+    const multi: TimesheetCode = {
+      ...realCode,
+      activities: [
+        { code: '0001', label: 'Bug fixing' },
+        { code: '0002', label: 'Design' },
+      ],
+    }
+    const withDescription: Entry = { ...runningCategorized, description: 'writing spec' }
+    mockBaseApi([multi], [withDescription])
+    const patchEntry = mockLiveEntries([withDescription])
+    const switchTimer = vi.spyOn(api, 'switchTimer').mockResolvedValue(withDescription)
+
+    render(<App />)
+    await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.click(await screen.findByRole('button', { name: /^Bug fixing/ }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Design from now' }))
+
+    await waitFor(() =>
+      expect(switchTimer).toHaveBeenCalledWith(
+        expect.objectContaining({
+          codeId: multi.id,
+          activity: 'Design',
+          description: 'writing spec',
+        }),
+      ),
+    )
+    expect(patchEntry).not.toHaveBeenCalled()
+  })
+
+  it('picking an activity in the chip menu edits the running entry in place', async () => {
+    const multi: TimesheetCode = {
+      ...realCode,
+      activities: [
+        { code: '0001', label: 'Bug fixing' },
+        { code: '0002', label: 'Design' },
+      ],
+    }
+    mockBaseApi([multi], [runningCategorized])
+    const patchEntry = mockLiveEntries([runningCategorized])
+    const switchTimer = vi.spyOn(api, 'switchTimer')
+
+    render(<App />)
+    await screen.findByPlaceholderText('What are you working on?')
+    fireEvent.click(await screen.findByRole('button', { name: /^Bug fixing/ }))
+    fireEvent.click(screen.getByRole('menuitemradio', { name: 'Design' }))
+
+    await waitFor(() =>
+      expect(patchEntry).toHaveBeenCalledWith('11', { codeId: multi.id, activity: 'Design' }),
+    )
+    expect(switchTimer).not.toHaveBeenCalled()
   })
 
   it('reports a failure to carry the picked code, instead of pretending it stuck', async () => {

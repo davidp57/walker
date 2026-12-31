@@ -1,0 +1,262 @@
+import { ScrollView, TextEdit, ComboBox, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Chip, Dialog, Dot, Eyebrow, Field } from "widgets.slint";
+import { BoardColumn, TaskItem } from "types.slint";
+
+export global TasksApi {
+    in property <[TaskItem]> tasks;
+    in property <[BoardColumn]> columns;
+    in property <[string]> state-labels;
+    in-out property <bool> board;
+    in-out property <bool> hide-done;
+    in-out property <bool> done-collapsed;
+    callback set-view(bool);
+    callback set-hide-done(bool);
+    callback set-done-collapsed(bool);
+    callback new-task();
+    callback edit(int);
+    callback start(int);
+    callback complete(int);
+    callback move(int, int);
+
+    in-out property <int> ed-id;
+    in-out property <string> ed-title;
+    in-out property <string> ed-description;
+    in-out property <int> ed-status;
+    in-out property <int> ed-priority;
+    in-out property <string> ed-due;
+    in-out property <string> ed-tags;
+    in property <string> ed-code;
+    in-out property <int> ed-rec-kind;
+    in-out property <string> ed-rec-value;
+    callback pick-code();
+    callback clear-code();
+    callback save();
+    callback delete();
+}
+
+component Pill inherits Rectangle {
+    in property <string> text;
+    in property <color> fg: Theme.text;
+    in property <color> bg: transparent;
+    in property <color> line: Theme.line;
+    height: 22px;
+    width: t.preferred-width + 18px;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: line;
+    background: bg;
+    t := Text {
+        text: root.text;
+        color: root.fg;
+        font-family: Theme.mono;
+        font-size: 11px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+component TaskActions inherits HorizontalLayout {
+    in property <TaskItem> t;
+    spacing: 4px;
+    alignment: end;
+    VerticalLayout { alignment: center; Button { text: "▶"; kind: "quiet"; h: 28px; tooltip: "Start a Timer on this task"; clicked => { TasksApi.start(t.id); } } }
+    if !t.done: VerticalLayout { alignment: center; Button { text: "Done"; kind: "quiet"; h: 28px; tooltip: t.recurrence != "" ? "Complete: rolls forward to the next due date" : "Complete"; clicked => { TasksApi.complete(t.id); } } }
+    VerticalLayout { alignment: center; Button { text: "Edit"; kind: "quiet"; h: 28px; clicked => { TasksApi.edit(t.id); } } }
+}
+
+component DuePill inherits Pill {
+    in property <TaskItem> task;
+    text: task.due-label;
+    fg: task.overdue ? Theme.danger : (task.due-today ? Theme.amber : Theme.text-mid);
+    line: task.overdue ? Theme.danger : (task.due-today ? Theme.amber-line : Theme.line);
+}
+
+component TaskRow inherits Rectangle {
+    in property <TaskItem> t;
+    in property <bool> zebra;
+    height: Theme.row-h + 6px;
+    background: ta.has-hover ? Theme.hover : (zebra ? Theme.panel : transparent);
+    opacity: t.done ? 0.6 : 1;
+    ta := TouchArea { double-clicked => { TasksApi.edit(t.id); } }
+    Rectangle { x: 0; width: 3px; background: t.has-code ? t.code-color : transparent; }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            width: 120px;
+            Pill {
+                text: t.status-label;
+                bg: t.done ? Theme.green-soft : (t.status-index == 1 ? Theme.accent-soft : transparent);
+                fg: t.done ? Theme.green : Theme.text;
+            }
+        }
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 3;
+            Text { text: t.title; color: Theme.text-hi; font-size: 14px; font-weight: 600; overflow: elide; }
+            Text {
+                text: (t.has-code ? t.code-name : "No code") + (t.tags != "" ? "  ·  " + t.tags : "") + (t.recurrence != "" ? "  ·  ↻ " + t.recurrence : "");
+                color: Theme.text-mid;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        if t.priority != "": VerticalLayout {
+            alignment: center;
+            Pill { text: t.priority; fg: t.priority == "high" ? Theme.danger : Theme.text-mid; line: t.priority == "high" ? Theme.danger : Theme.line; }
+        }
+        if t.due-label != "": VerticalLayout { alignment: center; DuePill { task: t; } }
+        TaskActions { t: t; width: 190px; }
+    }
+}
+
+component TaskCard inherits Rectangle {
+    in property <TaskItem> t;
+    in property <bool> first;
+    in property <bool> last;
+    height: body.preferred-height;
+    border-radius: Theme.radius-md;
+    background: ta.has-hover ? Theme.hover : Theme.panel;
+    border-width: 1px;
+    border-color: Theme.line;
+    ta := TouchArea { double-clicked => { TasksApi.edit(t.id); } }
+    Rectangle { x: 0; width: 3px; background: t.has-code ? t.code-color : transparent; border-radius: 2px; }
+    body := VerticalLayout {
+        padding: 10px;
+        padding-left: 14px;
+        spacing: 6px;
+        Text { text: t.title; color: Theme.text-hi; font-size: 13px; font-weight: 600; wrap: word-wrap; }
+        if t.has-code: Text { text: t.code-name; color: Theme.text-mid; font-size: 12px; overflow: elide; }
+        HorizontalLayout {
+            spacing: 6px;
+            if t.due-label != "": DuePill { task: t; }
+            if t.priority == "high": Pill { text: "high"; fg: Theme.danger; line: Theme.danger; }
+            Rectangle { horizontal-stretch: 1; }
+        }
+        HorizontalLayout {
+            spacing: 2px;
+            Button { text: "‹"; kind: "quiet"; h: 26px; enabled: !root.first; tooltip: "Move to the previous state"; clicked => { TasksApi.move(t.id, -1); } }
+            Button { text: "▶"; kind: "quiet"; h: 26px; tooltip: "Start a Timer"; clicked => { TasksApi.start(t.id); } }
+            Button { text: "Edit"; kind: "quiet"; h: 26px; clicked => { TasksApi.edit(t.id); } }
+            Rectangle { horizontal-stretch: 1; }
+            Button { text: "›"; kind: "quiet"; h: 26px; enabled: !root.last; tooltip: "Move to the next state"; clicked => { TasksApi.move(t.id, 1); } }
+        }
+    }
+}
+
+export component TasksScreen inherits Rectangle {
+    VerticalLayout {
+        padding-left: 30px;
+        padding-right: 30px;
+        padding-top: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: "Tasks"; font-family: Theme.slab; font-size: 24px; font-weight: 600; color: Theme.text-hi; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Button { text: "List"; kind: TasksApi.board ? "ghost" : "primary"; clicked => { TasksApi.set-view(false); } }
+            Button { text: "Board"; kind: TasksApi.board ? "primary" : "ghost"; clicked => { TasksApi.set-view(true); } }
+            if !TasksApi.board: CheckBox { text: "Hide finished"; checked: TasksApi.hide-done; toggled => { TasksApi.set-hide-done(self.checked); } }
+            if TasksApi.board: CheckBox { text: "Collapse the last column"; checked: TasksApi.done-collapsed; toggled => { TasksApi.set-done-collapsed(self.checked); } }
+            Button { text: "+ Task"; kind: "primary"; clicked => { TasksApi.new-task(); } }
+        }
+        if !TasksApi.board: Rectangle {
+            vertical-stretch: 1;
+            background: Theme.panel;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    if TasksApi.tasks.length == 0: Text {
+                        height: 120px;
+                        text: "Nothing to do. Adios, backlog.";
+                        font-family: Theme.slab;
+                        font-size: 17px;
+                        color: Theme.text-mid;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    for t[i] in TasksApi.tasks: TaskRow { t: t; zebra: mod(i, 2) == 1; }
+                }
+            }
+        }
+        if TasksApi.board: ScrollView {
+            vertical-stretch: 1;
+            HorizontalLayout {
+                alignment: start;
+                spacing: 12px;
+                for col[ci] in TasksApi.columns: Rectangle {
+                    width: col.terminal && TasksApi.done-collapsed ? 120px : 260px;
+                    background: Theme.raised;
+                    border-radius: Theme.radius-lg;
+                    VerticalLayout {
+                        padding: 10px;
+                        spacing: 8px;
+                        alignment: start;
+                        HorizontalLayout {
+                            Eyebrow { text: col.label; }
+                            Rectangle { horizontal-stretch: 1; }
+                            Text { text: col.tasks.length; font-family: Theme.mono; font-size: 11px; color: Theme.text-lo; }
+                        }
+                        if !(col.terminal && TasksApi.done-collapsed): VerticalLayout {
+                            spacing: 8px;
+                            for t in col.tasks: TaskCard { t: t; first: ci == 0; last: ci == TasksApi.columns.length - 1; }
+                        }
+                    }
+                }
+            }
+        }
+        Rectangle { height: 16px; }
+    }
+}
+
+export component TaskEditor inherits Dialog {
+    title: TasksApi.ed-id == 0 ? "New task" : "Edit task";
+    panel-width: 600px;
+    Field { text <=> TasksApi.ed-title; placeholder: "Title — what the Timer will show"; label: "Title"; init => { self.focus-input(); } }
+    TextEdit { height: 110px; text <=> TasksApi.ed-description; font-size: 13px; }
+    GridLayout {
+        spacing: 8px;
+        Row {
+            Text { text: "Status"; color: Theme.text; vertical-alignment: center; }
+            ComboBox { model: TasksApi.state-labels; current-index <=> TasksApi.ed-status; }
+            Text { text: "Priority"; color: Theme.text; vertical-alignment: center; }
+            ComboBox { model: ["None", "Low", "Medium", "High"]; current-index <=> TasksApi.ed-priority; }
+        }
+        Row {
+            Text { text: "Due"; color: Theme.text; vertical-alignment: center; }
+            Field { mono: true; text <=> TasksApi.ed-due; placeholder: "YYYY-MM-DD"; label: "Due date"; }
+            Text { text: "Tags"; color: Theme.text; vertical-alignment: center; }
+            Field { text <=> TasksApi.ed-tags; placeholder: "comma, separated"; label: "Tags"; }
+        }
+        Row {
+            Text { text: "Code"; color: Theme.text; vertical-alignment: center; }
+            Chip { text: TasksApi.ed-code != "" ? TasksApi.ed-code : "No code — pick one…"; clicked => { TasksApi.pick-code(); } }
+            Rectangle { }
+            if TasksApi.ed-code != "": Button { text: "Remove code"; kind: "quiet"; clicked => { TasksApi.clear-code(); } }
+        }
+        Row {
+            Text { text: "Repeat"; color: Theme.text; vertical-alignment: center; }
+            ComboBox {
+                model: ["Never", "Every N days", "Weekly on…", "Monthly on day…", "Working days from period start", "Working days before period end"];
+                current-index <=> TasksApi.ed-rec-kind;
+            }
+            Text { text: ["", "Every N days, N =", "Days (Mon, Thu)", "Day of month", "Working days after start", "Working days before end"][TasksApi.ed-rec-kind]; color: Theme.text-mid; font-size: 12px; vertical-alignment: center; }
+            if TasksApi.ed-rec-kind > 0: Field { mono: true; text <=> TasksApi.ed-rec-value; label: "Repeat value"; }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        if TasksApi.ed-id != 0: Button { text: "Delete"; kind: "danger"; clicked => { TasksApi.delete(); } }
+        Rectangle { horizontal-stretch: 1; }
+        Button { text: "Cancel"; clicked => { root.close(); } }
+        Button { text: "Save"; kind: "primary"; clicked => { TasksApi.save(); } }
+    }
+}

@@ -92,8 +92,8 @@ _Avoid_: "log", "session".
 The stopwatch of an Entry in progress. Starts in **one click, with no input** (categorize later).
 Changing its code, activity, or description **edits the running Entry in place** — same segment, same
 start (BIZ-058). A **new segment** is only ever begun by an explicit start: the Start button,
-starting from a **Task**, or resuming an **Entry**. To split the current work into two, stop the
-Timer and start again. Its state is persisted server-side and survives a restart.
+starting from a **Task**, resuming an **Entry**, a **Switch block**, or the chip's **from now**
+activity change (BIZ-094). To split the current work into two, stop the Timer and start again. Its state is persisted server-side and survives a restart.
 _Avoid_: "stopwatch" (canonical = Timer); "switch" for changing the running Timer's code — it edits
 the current Entry in place, it does not open a new one.
 

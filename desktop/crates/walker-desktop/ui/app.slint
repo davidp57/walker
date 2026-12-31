@@ -1,0 +1,477 @@
+import "fonts/JetBrainsMono-Medium.ttf";
+import "fonts/HankenGrotesk.ttf";
+import "fonts/ZillaSlab-SemiBold.ttf";
+import { Palette } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Dialog, Eyebrow, Field, FocusRing } from "widgets.slint";
+import { DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock } from "types.slint";
+import { TimerBar } from "timer_bar.slint";
+import { ActivityScreen } from "activity.slint";
+import { CodePicker } from "picker.slint";
+import { PeriodScreen } from "period.slint";
+import { CatalogApi, CatalogScreen, CodeEditor, BlockingDialog, ImportDialog } from "codes.slint";
+import { TasksApi, TasksScreen, TaskEditor } from "tasks.slint";
+import { SettingsApi, SettingsScreen } from "settings.slint";
+import { PlannerApi, PlannerScreen } from "planner.slint";
+
+export { Theme, CatalogApi, TasksApi, SettingsApi, PlannerApi, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
+
+component NavItem inherits Rectangle {
+    in property <string> text;
+    in property <string> shortcut;
+    in property <bool> active;
+    in property <int> badge;
+    callback clicked;
+    height: 38px;
+    border-radius: Theme.radius-md;
+    background: active ? Theme.hover : (ta.has-hover ? Theme.raised : transparent);
+    accessible-role: button;
+    accessible-label: text + (active ? " (current screen)" : "");
+    accessible-action-default => { clicked(); }
+    forward-focus: fs;
+    ta := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+    fs := FocusScope {
+        key-pressed(e) => {
+            if e.text == " " || e.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+    FocusRing { shown: fs.has-focus; x: -3px; y: -3px; width: root.width + 6px; height: root.height + 6px; }
+    if root.active: Rectangle {
+        x: 0;
+        width: 3px;
+        height: 18px;
+        y: (parent.height - self.height) / 2;
+        border-radius: 2px;
+        background: Theme.accent;
+    }
+    HorizontalLayout {
+        padding-left: 14px;
+        padding-right: 10px;
+        spacing: 8px;
+        Text {
+            text: root.text;
+            color: root.active ? Theme.text-hi : Theme.text-mid;
+            font-weight: root.active ? 700 : 500;
+            font-size: 13px;
+            vertical-alignment: center;
+            horizontal-stretch: 1;
+        }
+        if root.badge > 0: Rectangle {
+            width: max(20px, bt.preferred-width + 10px);
+            height: 18px;
+            y: (parent.height - self.height) / 2;
+            border-radius: 9px;
+            background: Theme.amber-soft;
+            border-width: 1px;
+            border-color: Theme.amber-line;
+            bt := Text {
+                text: root.badge;
+                color: Theme.amber;
+                font-family: Theme.mono;
+                font-size: 11px;
+            }
+        }
+        Text {
+            text: root.shortcut;
+            color: Theme.text-lo;
+            font-family: Theme.mono;
+            font-size: 11px;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    title: "Walker";
+    icon: @image-url("../../../../assets/walker.png");
+    preferred-width: 1360px;
+    preferred-height: 860px;
+    min-width: 760px;
+    min-height: 520px;
+    background: Theme.canvas;
+    default-font-family: Theme.sans;
+    default-font-size: 14px;
+
+    // "dark" | "light" | "system"
+    in property <string> theme-pref: "system";
+    in property <bool> compact;
+
+    in-out property <string> screen: "activity";
+    // "" | "picker" | "break" | "shortcuts"
+    in-out property <string> dialog;
+    in property <string> version;
+
+    // Timer
+    in property <bool> running;
+    in property <string> elapsed: "0:00:00";
+    in property <string> since;
+    in-out property <string> timer-description;
+    in property <string> timer-code-name;
+    in property <string> timer-code-number;
+    in property <string> timer-activity;
+    in property <color> timer-color;
+    in property <bool> timer-has-code;
+    in property <bool> timer-has-task;
+    in property <[SwitchBlock]> blocks;
+
+    // Activity
+    in property <[DayGroup]> days;
+    in property <string> range-label;
+    in property <string> week-total;
+    in property <int> uncategorized;
+
+    // Timesheet period
+    in property <string> period-label;
+    in property <bool> period-enter;
+    in property <bool> period-rounding;
+    in property <[GridDay]> period-days;
+    in property <[GridRow]> period-rows;
+    in property <string> period-total;
+    in property <string> period-uncategorized;
+    in property <int> period-entered;
+    in property <int> period-count;
+
+    // Picker
+    in property <[PickRow]> pick-rows;
+    in-out property <string> pick-query;
+    in-out property <int> pick-selected;
+
+    // Break dialog
+    in-out property <string> break-from;
+    in-out property <string> break-to;
+    in property <string> break-hint;
+
+    // Toast
+    in property <string> toast;
+    in property <bool> toast-error;
+    in property <bool> toast-undo;
+
+    callback navigate(string);
+    callback toggle-timer();
+    callback complete-timer();
+    callback discard-timer();
+    callback timer-description-committed(string);
+    callback timer-start-edited(string);
+    callback open-timer-picker();
+    callback switch-to(int, string);
+    callback prev-week();
+    callback next-week();
+    callback this-week();
+    callback add-entry(string);
+    callback toggle-location(string);
+    callback entry-start-edited(int, string);
+    callback entry-end-edited(int, string);
+    callback entry-description-edited(int, string);
+    callback entry-pick-code(int);
+    callback entry-delete(int);
+    callback entry-merge-prev(int);
+    callback entry-resume(int);
+    callback entry-open-break(int);
+    callback pick-search(string);
+    callback picked(int, string);
+    callback picked-reference(string);
+    callback confirm-break();
+    callback close-dialog();
+    callback period-prev();
+    callback period-next();
+    callback period-current();
+    callback period-set-mode(bool);
+    callback period-set-rounding(bool);
+    callback period-toggle-cell(int, string, string, bool);
+    callback period-reset-confirmed();
+    callback copy-text(string);
+    callback open-help();
+    // The system scheme, captured before Palette is aligned on the chosen theme.
+    property <bool> system-dark;
+    callback undo();
+    callback dismiss-toast();
+
+    function apply-theme() {
+        Theme.dark = theme-pref == "system" ? system-dark : theme-pref == "dark";
+        Palette.color-scheme = Theme.dark ? ColorScheme.dark : ColorScheme.light;
+    }
+    init => {
+        system-dark = Palette.color-scheme != ColorScheme.light;
+        apply-theme();
+    }
+    changed theme-pref => { apply-theme(); }
+    changed compact => { Theme.compact = compact; }
+
+    FocusScope {
+        capture-key-pressed(e) => {
+            if e.text == Key.Escape && root.dialog != "" {
+                root.close-dialog();
+                return accept;
+            }
+            if e.modifiers.control && (e.text == "\n" || e.text == Key.Return) {
+                root.toggle-timer();
+                return accept;
+            }
+            if e.modifiers.control && (e.text == "k" || e.text == "K" || e.text == "\u{b}") {
+                root.open-timer-picker();
+                return accept;
+            }
+            if e.modifiers.control && e.text == "1" { root.navigate("activity"); return accept; }
+            if e.modifiers.control && e.text == "2" { root.navigate("period"); return accept; }
+            if e.modifiers.control && e.text == "3" { root.navigate("tasks"); return accept; }
+            if e.modifiers.control && e.text == "4" { root.navigate("codes"); return accept; }
+            if e.modifiers.control && e.text == "5" { root.navigate("planner"); return accept; }
+            if e.modifiers.control && e.text == "6" { root.navigate("settings"); return accept; }
+            if e.text == Key.F1 { root.dialog = "shortcuts"; return accept; }
+            reject
+        }
+
+        HorizontalLayout {
+            // Sidebar
+            Rectangle {
+                width: 220px;
+                background: Theme.panel;
+                Rectangle {
+                    x: parent.width - 1px;
+                    width: 1px;
+                    background: Theme.line;
+                }
+                VerticalLayout {
+                    padding: 14px;
+                    spacing: 4px;
+                    HorizontalLayout {
+                        padding-left: 6px;
+                        padding-bottom: 14px;
+                        spacing: 10px;
+                        Text {
+                            text: "★";
+                            color: Theme.accent;
+                            font-size: 20px;
+                            vertical-alignment: center;
+                        }
+                        Text {
+                            text: "Walker";
+                            font-family: Theme.slab;
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: Theme.text-hi;
+                            vertical-alignment: center;
+                        }
+                    }
+                    NavItem { text: "Activity"; shortcut: "^1"; badge: root.uncategorized; active: root.screen == "activity"; clicked => { root.navigate("activity"); } }
+                    NavItem { text: "Timesheet period"; shortcut: "^2"; active: root.screen == "period"; clicked => { root.navigate("period"); } }
+                    NavItem { text: "Tasks"; shortcut: "^3"; active: root.screen == "tasks"; clicked => { root.navigate("tasks"); } }
+                    NavItem { text: "Code catalog"; shortcut: "^4"; active: root.screen == "codes"; clicked => { root.navigate("codes"); } }
+                    NavItem { text: "Home planner"; shortcut: "^5"; active: root.screen == "planner"; clicked => { root.navigate("planner"); } }
+                    NavItem { text: "Settings"; shortcut: "^6"; active: root.screen == "settings"; clicked => { root.navigate("settings"); } }
+                    Rectangle { vertical-stretch: 1; }
+                    NavItem { text: "Help (documentation)"; clicked => { root.open-help(); } }
+                    NavItem { text: "Keyboard shortcuts"; shortcut: "F1"; clicked => { root.dialog = "shortcuts"; } }
+                    Text {
+                        text: "native " + root.version;
+                        color: Theme.text-lo;
+                        font-family: Theme.mono;
+                        font-size: 11px;
+                        horizontal-alignment: center;
+                    }
+                }
+            }
+            // Main column: Timer bar above one scrolling screen.
+            VerticalLayout {
+                horizontal-stretch: 1;
+                TimerBar {
+                    narrow: root.width < 1220px;
+                    running: root.running;
+                    elapsed: root.elapsed;
+                    since: root.since;
+                    description <=> root.timer-description;
+                    code-name: root.timer-code-name;
+                    code-number: root.timer-code-number;
+                    activity: root.timer-activity;
+                    code-color: root.timer-color;
+                    has-code: root.timer-has-code;
+                    has-task: root.timer-has-task;
+                    blocks: root.blocks;
+                    toggle => { root.toggle-timer(); }
+                    complete => { root.complete-timer(); }
+                    discard => { root.discard-timer(); }
+                    description-committed(t) => { root.timer-description-committed(t); }
+                    start-edited(t) => { root.timer-start-edited(t); }
+                    open-picker => { root.open-timer-picker(); }
+                    switch-to(c, a) => { root.switch-to(c, a); }
+                }
+                if root.screen == "activity": ActivityScreen {
+                    vertical-stretch: 1;
+                    days: root.days;
+                    range-label: root.range-label;
+                    week-total: root.week-total;
+                    uncategorized: root.uncategorized;
+                    prev-week => { root.prev-week(); }
+                    next-week => { root.next-week(); }
+                    this-week => { root.this-week(); }
+                    add-entry(d) => { root.add-entry(d); }
+                    toggle-location(d) => { root.toggle-location(d); }
+                    start-edited(id, t) => { root.entry-start-edited(id, t); }
+                    end-edited(id, t) => { root.entry-end-edited(id, t); }
+                    description-edited(id, t) => { root.entry-description-edited(id, t); }
+                    pick-code(id) => { root.entry-pick-code(id); }
+                    delete(id) => { root.entry-delete(id); }
+                    merge-prev(id) => { root.entry-merge-prev(id); }
+                    resume(id) => { root.entry-resume(id); }
+                    open-break(id) => { root.entry-open-break(id); }
+                }
+                if root.screen == "period": PeriodScreen {
+                    vertical-stretch: 1;
+                    period-label: root.period-label;
+                    enter: root.period-enter;
+                    rounding: root.period-rounding;
+                    days: root.period-days;
+                    rows: root.period-rows;
+                    grand-total: root.period-total;
+                    uncategorized: root.period-uncategorized;
+                    entered: root.period-entered;
+                    total: root.period-count;
+                    prev => { root.period-prev(); }
+                    next => { root.period-next(); }
+                    current => { root.period-current(); }
+                    set-mode(e) => { root.period-set-mode(e); }
+                    set-rounding(r) => { root.period-set-rounding(r); }
+                    toggle-cell(c, a, d, e) => { root.period-toggle-cell(c, a, d, e); }
+                    reset => { root.dialog = "reset"; }
+                    copy(t) => { root.copy-text(t); }
+                    toggle-location(d) => { root.toggle-location(d); }
+                }
+                if root.screen == "codes": CatalogScreen { vertical-stretch: 1; }
+                if root.screen == "tasks": TasksScreen { vertical-stretch: 1; }
+                if root.screen == "settings": SettingsScreen { vertical-stretch: 1; }
+                if root.screen == "planner": PlannerScreen { vertical-stretch: 1; }
+            }
+        }
+
+        if root.dialog == "picker": CodePicker {
+            rows: root.pick-rows;
+            query <=> root.pick-query;
+            selected <=> root.pick-selected;
+            search(t) => { root.pick-search(t); }
+            pick(c, a) => { root.picked(c, a); }
+            pick-reference(n) => { root.picked-reference(n); }
+            close => { root.close-dialog(); }
+        }
+
+        if root.dialog == "break": Dialog {
+            title: "Insert a break";
+            panel-width: 420px;
+            close => { root.close-dialog(); }
+            Text {
+                text: root.break-hint;
+                color: Theme.text-mid;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 10px;
+                Text { text: "From"; color: Theme.text; vertical-alignment: center; }
+                Field {
+                    mono: true;
+                    text <=> root.break-from;
+                    label: "Break start (HHMM)";
+                    init => { self.focus-input(); self.select-all(); }
+                    accepted => { root.confirm-break(); }
+                }
+                Text { text: "to"; color: Theme.text; vertical-alignment: center; }
+                Field {
+                    mono: true;
+                    text <=> root.break-to;
+                    label: "Break end (HHMM)";
+                    accepted => { root.confirm-break(); }
+                }
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button { text: "Cancel"; clicked => { root.close-dialog(); } }
+                Button { text: "Insert break"; kind: "primary"; clicked => { root.confirm-break(); } }
+            }
+        }
+
+        if root.dialog == "code-editor": CodeEditor { close => { root.close-dialog(); } }
+        if root.dialog == "blocking": BlockingDialog { close => { root.close-dialog(); } }
+        if root.dialog == "import": ImportDialog { close => { root.close-dialog(); } }
+        if root.dialog == "task-editor": TaskEditor { close => { root.close-dialog(); } }
+
+        if root.dialog == "reset": Dialog {
+            title: "Clear " + root.period-entered + " ticks?";
+            panel-width: 420px;
+            close => { root.close-dialog(); }
+            Text {
+                text: "Every cell of this period goes back to not entered. You can undo it right after.";
+                color: Theme.text;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button { text: "Keep them"; clicked => { root.close-dialog(); } }
+                Button { text: "Clear ticks"; kind: "danger"; clicked => { root.period-reset-confirmed(); } }
+            }
+        }
+
+        if root.dialog == "shortcuts": Dialog {
+            title: "Keyboard shortcuts";
+            panel-width: 460px;
+            close => { root.close-dialog(); }
+            for s in [
+                { k: "Ctrl+Enter", d: "Start or stop the Timer" },
+                { k: "Ctrl+K", d: "Pick the Timer's code" },
+                { k: "Ctrl+1 … Ctrl+6", d: "Activity, Timesheet period, Tasks, Code catalog, Home planner, Settings" },
+                { k: "↑ ↓  Enter", d: "Move and pick in the code picker" },
+                { k: "Esc", d: "Close a dialog" },
+                { k: "Tab", d: "Move between controls; Space or Enter activates" },
+                { k: "F1", d: "This list" },
+            ]: HorizontalLayout {
+                spacing: 12px;
+                Text { width: 130px; text: s.k; font-family: Theme.mono; font-size: 12px; color: Theme.text-hi; }
+                Text { text: s.d; font-size: 13px; color: Theme.text; wrap: word-wrap; horizontal-stretch: 1; }
+            }
+        }
+
+        if root.toast != "": Rectangle {
+            x: (parent.width - self.width) / 2;
+            y: parent.height - self.height - 24px;
+            width: min(toast-row.preferred-width, parent.width - 48px);
+            height: 44px;
+            border-radius: Theme.radius-md;
+            background: Theme.raised;
+            border-width: 1px;
+            border-color: root.toast-error ? Theme.danger : Theme.line;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: #00000066;
+            accessible-role: text;
+            accessible-label: root.toast;
+            toast-row := HorizontalLayout {
+                padding-left: 16px;
+                padding-right: 8px;
+                spacing: 10px;
+                Text {
+                    text: root.toast;
+                    color: root.toast-error ? Theme.danger : Theme.text-hi;
+                    font-size: 13px;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                if root.toast-undo: VerticalLayout {
+                    alignment: center;
+                    Button { text: "Undo"; h: 30px; clicked => { root.undo(); } }
+                }
+                VerticalLayout {
+                    alignment: center;
+                    Button { text: "×"; kind: "quiet"; tooltip: "Dismiss"; h: 30px; clicked => { root.dismiss-toast(); } }
+                }
+            }
+        }
+    }
+}

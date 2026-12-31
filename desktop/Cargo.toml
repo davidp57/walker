@@ -1,0 +1,41 @@
+[workspace]
+resolver = "3"
+members = ["crates/walker-core", "crates/walker-desktop"]
+
+[workspace.package]
+version = "2.0.0"
+edition = "2024"
+rust-version = "1.95"
+license = "MIT"
+repository = "https://github.com/davidp57/walker"
+
+[workspace.dependencies]
+chrono = { version = "0.4", default-features = false, features = ["clock", "std"] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+rusqlite = { version = "0.44", features = ["bundled"] }
+thiserror = "2"
+csv = "1"
+tempfile = "3"
+unicode-normalization = "0.1"
+fastrand = "2"
+walker-core = { path = "crates/walker-core" }
+
+[workspace.lints.rust]
+unsafe_code = "deny"
+
+[workspace.lints.clippy]
+all = { level = "warn", priority = -1 }
+
+[profile.release]
+lto = true
+codegen-units = 1
+strip = true
+panic = "abort"
+opt-level = 3
+
+# The PwC proxy truncates the libloading 0.8.9 crate download (content inspection); its Git tag is
+# byte-for-byte the published source and downloads fine, locally and in CI. Only pulled in by
+# Slint's optional GPU renderers, never compiled into Walker.
+[patch.crates-io]
+libloading = { git = "https://github.com/nagisa/rust_libloading", tag = "0.8.9" }

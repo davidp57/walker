@@ -1,4 +1,5 @@
 import { useRef, useState } from 'react'
+import { InlineDeleteConfirm } from '../components/InlineDeleteConfirm'
 import type { ChecklistState, DayColumn, PeriodRow } from '../types'
 import { checklistKey } from '../types'
 import { PeriodGrid } from '../components/PeriodGrid'
@@ -73,6 +74,7 @@ export function PeriodScreen({
   const setRounding = (next: boolean) =>
     onRoundingChange ? onRoundingChange(next) : setLocalRounding(next)
   const lastIndex = useRef<number | null>(null)
+  const [confirmingReset, setConfirmingReset] = useState(false)
 
   // Column-major fill order over interactive (filled, non-weekend, non-absence, non-running) cells —
   // the natural order for entering a full day. The running cell is excluded: it isn't final until
@@ -89,6 +91,7 @@ export function PeriodScreen({
   const total = fillOrder.length
   const doneCount = fillOrder.filter((k) => checked[k]).length
   const pct = total ? Math.round((doneCount / total) * 100) : 0
+  const tickCount = Object.values(checked).filter(Boolean).length
 
   const toggleCell = (rowKey: string, day: number, mods: { shift: boolean; meta: boolean }) => {
     const key = checklistKey(rowKey, day)
@@ -193,9 +196,6 @@ export function PeriodScreen({
                 >
                   {rounding ? '¼h rounding on' : 'Round to ¼h'}
                 </button>
-                <button type="button" className="wk-btn-ghost" onClick={onChecklistReset}>
-                  Reset
-                </button>
               </>
             )}
           </div>
@@ -213,6 +213,30 @@ export function PeriodScreen({
             </span>
             <span className="wk-progress-label">lines entered</span>
           </div>
+          {/* BIZ-095: away from the rounding toggle, and two steps — clearing the period's ticks
+              at close is the costliest misclick on this screen. */}
+          {confirmingReset ? (
+            <InlineDeleteConfirm
+              prompt={`Clear ${tickCount} ${tickCount === 1 ? 'tick' : 'ticks'}?`}
+              confirmLabel="Clear"
+              onConfirm={() => {
+                setConfirmingReset(false)
+                onChecklistReset()
+              }}
+              onCancel={() => setConfirmingReset(false)}
+              testid="checklist-reset"
+            />
+          ) : (
+            <button
+              type="button"
+              className="wk-btn-ghost wk-progress-reset"
+              disabled={tickCount === 0}
+              title="Clear every tick of this Timesheet period"
+              onClick={() => setConfirmingReset(true)}
+            >
+              Reset
+            </button>
+          )}
         </div>
       )}
 

@@ -16,6 +16,12 @@ While the Timer is running, you can:
   if the code has them, an Activity — a finer sub-category under that code). Switching closes the
   entry that was running and immediately opens a new one, so no time is lost or double-counted
   between the two.
+- **Change only the Activity** when the code has several: click the Activity line under the code
+  name on the task chip. A small menu lists that code's Activities, the current one ticked; picking
+  one corrects the running entry in place, from its start. If the earlier minutes really were the
+  old Activity, pick **from now** next to the new one instead: the running entry is closed and a new
+  one continues on the same code, with the new Activity and the same description. Clicking the code
+  name still opens the full picker, with your current code listed first.
 - **Edit the start time** if you forgot to start the Timer exactly when you began working — click the
   "since HH:MM" label next to the clock and correct it.
 - **Stop** to end the entry, or **Complete** (shown when the running entry is linked to a listed
@@ -95,7 +101,9 @@ The view has two modes:
 - **Enter in [timesheet system]** — the same grid, but organized exactly as your timesheet system's
   own entry screen expects (virtual codes resolved back to their real code), with a checklist:
   tick each cell off as you key it into the other system. A progress bar tracks how much of the
-  period you've re-entered, and Shift-click lets you tick a whole range at once.
+  period you've re-entered, and Shift-click lets you tick a whole range at once. **Reset**, next to
+  the counter, clears every tick of the period: it asks first, and an **Undo** stays available for a
+  few seconds afterwards.
 
 Use the arrows (or "Today") above the grid to move between periods.
 

@@ -1,0 +1,29 @@
+{
+  "$comment": "Closing the running Entry (BIZ-091): never a negative duration, never an invented one. Server: services/entries.py::stop_timer.",
+  "cases": [
+    {
+      "name": "same day closes at the current minute",
+      "entry_date": "2026-12-30",
+      "start": 540,
+      "today": "2026-12-30",
+      "at_minute": 600,
+      "expected_end": 600
+    },
+    {
+      "name": "a backwards clock clamps to the start",
+      "entry_date": "2026-12-30",
+      "start": 540,
+      "today": "2026-12-30",
+      "at_minute": 500,
+      "expected_end": 540
+    },
+    {
+      "name": "a timer left running since an earlier day closes at zero minutes",
+      "entry_date": "2026-12-29",
+      "start": 1000,
+      "today": "2026-12-30",
+      "at_minute": 30,
+      "expected_end": 1000
+    }
+  ]
+}

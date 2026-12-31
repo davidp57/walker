@@ -1,0 +1,77 @@
+{
+  "$comment": "Timesheet period bounds per scheme (ADR-0009). Server: services/period.py::period_bounds.",
+  "cases": [
+    {
+      "scheme": "semi_monthly",
+      "on": "2026-12-30",
+      "start": "2026-12-16",
+      "end": "2026-12-31"
+    },
+    {
+      "scheme": "semi_monthly",
+      "on": "2026-12-15",
+      "start": "2026-12-01",
+      "end": "2026-12-15"
+    },
+    {
+      "scheme": "semi_monthly",
+      "on": "2026-12-16",
+      "start": "2026-12-16",
+      "end": "2026-12-31"
+    },
+    {
+      "scheme": "semi_monthly",
+      "on": "2026-02-20",
+      "start": "2026-02-16",
+      "end": "2026-02-28"
+    },
+    {
+      "scheme": "semi_monthly",
+      "on": "2028-02-20",
+      "start": "2028-02-16",
+      "end": "2028-02-29"
+    },
+    {
+      "scheme": "semi_monthly",
+      "on": "2026-01-01",
+      "start": "2026-01-01",
+      "end": "2026-01-15"
+    },
+    {
+      "scheme": "weekly",
+      "on": "2026-12-30",
+      "start": "2026-12-28",
+      "end": "2027-01-03"
+    },
+    {
+      "scheme": "weekly",
+      "on": "2026-11-01",
+      "start": "2026-10-26",
+      "end": "2026-11-01"
+    },
+    {
+      "scheme": "weekly",
+      "on": "2026-11-02",
+      "start": "2026-11-02",
+      "end": "2026-11-08"
+    },
+    {
+      "scheme": "monthly",
+      "on": "2026-12-30",
+      "start": "2026-12-01",
+      "end": "2026-12-31"
+    },
+    {
+      "scheme": "monthly",
+      "on": "2026-04-15",
+      "start": "2026-04-01",
+      "end": "2026-04-30"
+    },
+    {
+      "scheme": "monthly",
+      "on": "2028-02-01",
+      "start": "2028-02-01",
+      "end": "2028-02-29"
+    }
+  ]
+}

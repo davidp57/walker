@@ -1,0 +1,195 @@
+import { ScrollView, ComboBox, CheckBox, SpinBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Dialog, Eyebrow, Field } from "widgets.slint";
+import { AbsenceItem, StateItem } from "types.slint";
+
+export global SettingsApi {
+    in-out property <[bool]> workdays: [false, true, true, true, true, true, false];
+    in-out property <[bool]> home-days: [false, false, false, false, false, false, false];
+    in-out property <int> scheme;
+    in-out property <int> theme;
+    in-out property <int> density;
+    in-out property <int> likely-count;
+    in-out property <int> switch-count;
+    in-out property <bool> api-enabled;
+    in-out property <string> api-port;
+    in property <string> api-status;
+    in-out property <bool> start-with-windows;
+    in-out property <string> home-quota;
+    in property <[StateItem]> states;
+    in property <[AbsenceItem]> absences;
+    in-out property <string> new-state;
+    in-out property <string> abs-from;
+    in-out property <string> abs-to;
+    in-out property <string> abs-reason;
+    in property <string> data-info;
+    callback save-general();
+    callback toggle-workday(int);
+    callback toggle-home-day(int);
+    callback add-state();
+    callback rename-state(string, string);
+    callback move-state(string, int);
+    callback delete-state(string);
+    callback add-absence();
+    callback remove-absence(string);
+    callback open-data-folder();
+}
+
+component Section inherits Rectangle {
+    in property <string> title;
+    in property <string> hint;
+    background: Theme.panel;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.line;
+    VerticalLayout {
+        padding: 18px;
+        spacing: 10px;
+        Text { text: root.title; font-family: Theme.slab; font-size: 17px; font-weight: 600; color: Theme.text-hi; }
+        if root.hint != "": Text { text: root.hint; color: Theme.text-mid; font-size: 12px; wrap: word-wrap; }
+        @children
+    }
+}
+
+component DayToggles inherits HorizontalLayout {
+    in property <[bool]> days;
+    callback toggled(int);
+    spacing: 6px;
+    alignment: start;
+    for name[i] in ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"]: Rectangle {
+        width: 54px;
+        height: 32px;
+        border-radius: Theme.radius-md;
+        background: root.days[i] ? Theme.accent-soft : Theme.raised;
+        border-width: 1px;
+        border-color: root.days[i] ? Theme.accent-line : Theme.line;
+        accessible-role: checkbox;
+        accessible-label: name;
+        accessible-checked: root.days[i];
+        accessible-action-default => { root.toggled(i); }
+        TouchArea { mouse-cursor: pointer; clicked => { root.toggled(i); } }
+        Text {
+            text: name;
+            color: root.days[i] ? Theme.text-hi : Theme.text-mid;
+            font-family: Theme.mono;
+            font-size: 12px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
+
+export component SettingsScreen inherits Rectangle {
+    ScrollView {
+        HorizontalLayout {
+            alignment: center;
+            VerticalLayout {
+                width: min(900px, root.width - 60px);
+                padding-top: 22px;
+                padding-bottom: 30px;
+                spacing: 16px;
+                Text { text: "Settings"; font-family: Theme.slab; font-size: 24px; font-weight: 600; color: Theme.text-hi; }
+
+                Section {
+                    title: "Work rhythm and Timesheet period";
+                    hint: "Worked days drive the period grid, recurring tasks and likely codes.";
+                    DayToggles { days: SettingsApi.workdays; toggled(i) => { SettingsApi.toggle-workday(i); } }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: "Period scheme"; color: Theme.text; vertical-alignment: center; width: 160px; }
+                        ComboBox {
+                            model: ["Weekly (Mon–Sun)", "Semi-monthly (1–15, 16–end)", "Monthly"];
+                            current-index <=> SettingsApi.scheme;
+                            selected => { SettingsApi.save-general(); }
+                        }
+                    }
+                }
+
+                Section {
+                    title: "Appearance";
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: "Theme"; color: Theme.text; vertical-alignment: center; width: 160px; }
+                        ComboBox { model: ["Follow Windows", "Dark", "Light"]; current-index <=> SettingsApi.theme; selected => { SettingsApi.save-general(); } }
+                        Text { text: "Density"; color: Theme.text; vertical-alignment: center; }
+                        ComboBox { model: ["Comfortable", "Compact"]; current-index <=> SettingsApi.density; selected => { SettingsApi.save-general(); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: "Likely codes in the picker"; color: Theme.text; vertical-alignment: center; width: 160px; }
+                        SpinBox { minimum: 0; maximum: 10; value <=> SettingsApi.likely-count; edited => { SettingsApi.save-general(); } }
+                        Text { text: "Switch blocks on the Timer bar"; color: Theme.text; vertical-alignment: center; }
+                        SpinBox { minimum: 0; maximum: 10; value <=> SettingsApi.switch-count; edited => { SettingsApi.save-general(); } }
+                    }
+                }
+
+                Section {
+                    title: "Work location";
+                    hint: "Days worked from home by default. Change a single day from Activity or the period grid; plan the year in the Home-working planner.";
+                    DayToggles { days: SettingsApi.home-days; toggled(i) => { SettingsApi.toggle-home-day(i); } }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: "Yearly home-working allowance (days)"; color: Theme.text; vertical-alignment: center; }
+                        Field { width: 90px; mono: true; text <=> SettingsApi.home-quota; placeholder: "none"; label: "Yearly home-working allowance"; accepted => { SettingsApi.save-general(); } focus-lost => { SettingsApi.save-general(); } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                }
+
+                Section {
+                    title: "Task states";
+                    hint: "The first state is where new tasks start; the second is where a task goes when its Timer starts; the last is Done.";
+                    for s[i] in SettingsApi.states: HorizontalLayout {
+                        spacing: 6px;
+                        Text { text: i == 0 ? "start" : (i == SettingsApi.states.length - 1 ? "done" : (i == 1 ? "timer" : "")); width: 46px; font-family: Theme.mono; font-size: 11px; color: Theme.text-lo; vertical-alignment: center; }
+                        Field { text: s.label; label: "State name"; accepted(t) => { SettingsApi.rename-state(s.id, t); } focus-lost(t) => { if t != s.label { SettingsApi.rename-state(s.id, t); } } }
+                        Text { text: s.count + " tasks"; width: 64px; font-family: Theme.mono; font-size: 11px; color: Theme.text-lo; vertical-alignment: center; }
+                        Button { text: "↑"; kind: "quiet"; enabled: i > 0; tooltip: "Move up"; clicked => { SettingsApi.move-state(s.id, -1); } }
+                        Button { text: "↓"; kind: "quiet"; enabled: i < SettingsApi.states.length - 1; tooltip: "Move down"; clicked => { SettingsApi.move-state(s.id, 1); } }
+                        Button { text: "Delete"; kind: "quiet"; enabled: SettingsApi.states.length > 2; tooltip: "Its tasks move to the first state"; clicked => { SettingsApi.delete-state(s.id); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Field { text <=> SettingsApi.new-state; placeholder: "New state"; label: "New state"; accepted => { SettingsApi.add-state(); } }
+                        Button { text: "Add state"; clicked => { SettingsApi.add-state(); } }
+                    }
+                }
+
+                Section {
+                    title: "Absences";
+                    hint: "Leave and public holidays, as entered in the Timesheet system. They are hatched in the grid and skipped by recurring tasks.";
+                    for a in SettingsApi.absences: HorizontalLayout {
+                        spacing: 10px;
+                        Text { text: a.label; width: 160px; font-family: Theme.mono; font-size: 12px; color: Theme.text-hi; vertical-alignment: center; }
+                        Text { text: a.reason; color: Theme.text; vertical-alignment: center; horizontal-stretch: 1; }
+                        Button { text: "Remove"; kind: "quiet"; clicked => { SettingsApi.remove-absence(a.date); } }
+                    }
+                    HorizontalLayout {
+                        spacing: 6px;
+                        Field { width: 120px; mono: true; text <=> SettingsApi.abs-from; placeholder: "YYYY-MM-DD"; label: "Absence from"; }
+                        Field { width: 120px; mono: true; text <=> SettingsApi.abs-to; placeholder: "to (optional)"; label: "Absence to"; }
+                        Field { text <=> SettingsApi.abs-reason; placeholder: "Reason (Leave, Public holiday…)"; label: "Absence reason"; }
+                        Button { text: "Add absence"; clicked => { SettingsApi.add-absence(); } }
+                    }
+                }
+
+                Section {
+                    title: "Windows";
+                    CheckBox { text: "Start Walker when Windows starts (in the notification area)"; checked <=> SettingsApi.start-with-windows; toggled => { SettingsApi.save-general(); } }
+                    HorizontalLayout {
+                        spacing: 10px;
+                        CheckBox { text: "Local API for the T&E script, on 127.0.0.1, port"; checked <=> SettingsApi.api-enabled; toggled => { SettingsApi.save-general(); } }
+                        Field { width: 80px; mono: true; text <=> SettingsApi.api-port; label: "Local API port"; accepted => { SettingsApi.save-general(); } }
+                        Rectangle { horizontal-stretch: 1; }
+                    }
+                    Text { text: SettingsApi.api-status; color: Theme.text-mid; font-size: 12px; wrap: word-wrap; }
+                }
+
+                Section {
+                    title: "Data";
+                    Text { text: SettingsApi.data-info; color: Theme.text; font-family: Theme.mono; font-size: 12px; wrap: word-wrap; }
+                    HorizontalLayout { alignment: start; Button { text: "Open the data folder"; clicked => { SettingsApi.open-data-folder(); } } }
+                }
+            }
+        }
+    }
+}

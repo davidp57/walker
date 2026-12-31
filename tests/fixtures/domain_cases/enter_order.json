@@ -1,0 +1,145 @@
+{
+  "$comment": "Row order of the Enter view / checklist, matching the Timesheet system grid (BIZ-068). Reference: frontend/src/lib/checklist.ts::compareTimesheetOrder. 'expected' lists row keys in order.",
+  "cases": [
+    {
+      "name": "blocks by type C < N < A < unknown, lower-case type accepted",
+      "rows": [
+        {
+          "key": "absence",
+          "type": "A",
+          "customer": null,
+          "label": "Leave",
+          "activity": "Leave"
+        },
+        {
+          "key": "none",
+          "type": null,
+          "customer": null,
+          "label": "Aaa",
+          "activity": "x"
+        },
+        {
+          "key": "nonchg",
+          "type": "N",
+          "customer": null,
+          "label": "Admin",
+          "activity": "x"
+        },
+        {
+          "key": "chg",
+          "type": "c",
+          "customer": null,
+          "label": "Zeta",
+          "activity": "x"
+        },
+        {
+          "key": "weird",
+          "type": "X",
+          "customer": null,
+          "label": "Aaa",
+          "activity": "a"
+        }
+      ],
+      "expected": [
+        "chg",
+        "nonchg",
+        "absence",
+        "weird",
+        "none"
+      ]
+    },
+    {
+      "name": "customer first when every row has one; then label; then activity",
+      "rows": [
+        {
+          "key": "b-cust",
+          "type": "C",
+          "customer": "Beta",
+          "label": "A label",
+          "activity": "x"
+        },
+        {
+          "key": "a-cust",
+          "type": "C",
+          "customer": "Alpha",
+          "label": "Z label",
+          "activity": "x"
+        },
+        {
+          "key": "a-cust-2",
+          "type": "C",
+          "customer": "Alpha",
+          "label": "Z label",
+          "activity": "a"
+        }
+      ],
+      "expected": [
+        "a-cust-2",
+        "a-cust",
+        "b-cust"
+      ]
+    },
+    {
+      "name": "a missing customer on either side skips to the label",
+      "rows": [
+        {
+          "key": "b-cust",
+          "type": "C",
+          "customer": "Beta",
+          "label": "A label",
+          "activity": "x"
+        },
+        {
+          "key": "no-cust",
+          "type": "C",
+          "customer": null,
+          "label": "M label",
+          "activity": "x"
+        }
+      ],
+      "expected": [
+        "b-cust",
+        "no-cust"
+      ]
+    },
+    {
+      "name": "comparison is raw and case-sensitive (upper case before lower case), no accent folding",
+      "rows": [
+        {
+          "key": "lower",
+          "type": "N",
+          "customer": null,
+          "label": "apple",
+          "activity": "x"
+        },
+        {
+          "key": "upper",
+          "type": "N",
+          "customer": null,
+          "label": "Zebra",
+          "activity": "x"
+        },
+        {
+          "key": "accent",
+          "type": "N",
+          "customer": null,
+          "label": "Église",
+          "activity": "x"
+        },
+        {
+          "key": "plain",
+          "type": "N",
+          "customer": null,
+          "label": "Eglise",
+          "activity": "x"
+        }
+      ],
+      "expected": [
+        "plain",
+        "upper",
+        "lower",
+        "accent"
+      ]
+    }
+  ]
+}

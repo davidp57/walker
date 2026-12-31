@@ -5,7 +5,9 @@ track your time during the day against the real charge codes; at the end of each
 Walker shows you exactly what to enter into the Timesheet system — a Timesheet-system-shaped grid plus
 a tick-as-you-go checklist.
 
-> Status: **POC**, single user. Web app (FastAPI JSON API + React SPA), dockerized, SQLite.
+> Status: **POC**, single user. Two versions: the **native Windows app** in [desktop/](desktop/README.md)
+> (Rust + Slint, one `walker.exe`, no browser — the primary version, ADR-0017), and the web app
+> (FastAPI JSON API + React SPA, dockerized, SQLite), maintained for fixes.
 
 📖 **Documentation site:** <https://davidp57.github.io/walker/> — getting started, day-to-day guide,
 self-hosting, and importing your code catalog (available in English and French).
@@ -65,8 +67,10 @@ same `-Path` later to pick up newer commits.
 
 ## Standalone Windows build
 
-`.\scripts\build-exe.ps1` produces both published artifacts: `dist\walker.exe` (one file) and
+`.\scripts\build-exe.ps1` produces both server-version artifacts: `dist\walker.exe` (one file) and
 `dist\walker-<version>-windows.zip` (the same program with its dependencies in a folder beside it).
+Releases publish them as `walker-server-<version>.exe` and `walker-server-<version>-windows.zip`;
+the Release's `walker.exe` is the native version (`desktop/`).
 Pass `-Mode onefile` or `-Mode onedir` to build just one. `.github/workflows/cd-exe.yml` runs the
 same two builds and attaches both to a tagged release.
 

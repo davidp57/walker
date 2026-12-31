@@ -353,9 +353,12 @@ function AppInner() {
     title: string
   } | null>(null)
   const [cellEntries, setCellEntries] = useState<Entry[]>([])
-  // The most recently deleted Entry, kept around so "Undo" can restore it (BIZ-011); cleared once
-  // the undo window elapses or another delete/undo replaces it.
-  const [pendingDelete, setPendingDelete] = useState<Entry | null>(null)
+  // The last destructive action that can still be undone (BIZ-011, BIZ-095): a deleted Entry, a
+  // discarded Timer, a cleared checklist. Cleared once the undo window elapses or another action
+  // replaces it.
+  const [pendingUndo, setPendingUndo] = useState<{ message: string; restore: () => void } | null>(
+    null,
+  )
 
   // Tasks (BIZ-021): server-backed list + side panel.
   const [tasks, setTasks] = useState<Task[]>([])
@@ -662,15 +665,41 @@ function AppInner() {
   }
   const cancelTimer = () => {
     if (running) {
-      apiDeleteEntry(running.id)
+      const discarded = running
+      apiDeleteEntry(discarded.id)
         .then(() => {
           resetDraft(EMPTY_DRAFT)
+          // BIZ-095: one click next to the clock must not lose hours of tracking for good.
+          setPendingUndo({
+            message: 'Timer discarded.',
+            restore: () => restoreTimer(discarded),
+          })
           return reload()
         })
         .catch((err: unknown) => notifyError(errorMessage(err, 'Could not cancel the timer.')))
     } else {
       resetDraft(EMPTY_DRAFT)
     }
+  }
+  // Bring a discarded Timer back as it was: running again from its original start, same code,
+  // activity, description and Task. Fails (and says so) if another Timer was started meanwhile.
+  const restoreTimer = (entry: Entry) => {
+    apiStartTimer()
+      .then((started) =>
+        apiPatchEntry(started.id, {
+          date: entry.date,
+          start: entry.start,
+          codeId: entry.codeId,
+          activity: entry.activity,
+          description: entry.description,
+          taskId: entry.taskId ?? null,
+        }),
+      )
+      .then(reload)
+      .catch((err: unknown) => {
+        notifyError(errorMessage(err, 'Could not restore the timer.'))
+        return reload()
+      })
   }
 
   // Global shortcuts (BIZ-009): Ctrl/Cmd+Enter toggles start/stop; Ctrl/Cmd+K opens the task
@@ -733,6 +762,32 @@ function AppInner() {
             ? writeDescription(running.id, typed)
             : Promise.resolve()
           ).then(() => apiSwitchTimer({ codeId: target.codeId, activity, description: '' }))
+    apply
+      .then(reload)
+      .catch((err: unknown) => notifyError(errorMessage(err, 'Could not switch the timer.')))
+  }
+
+  // BIZ-094: "from now" in the Timer chip's activity menu. The deliberate split BIZ-058 leaves to
+  // Stop + Start, in one gesture: close the running segment and continue on the same code (and the
+  // same Task link) with another activity. Unlike a Switch block, the work is the same — so the new
+  // segment keeps the description, including anything typed on the bar, which the closing segment
+  // also gets.
+  const splitActivityNow = (activity: ActivityName) => {
+    if (!running) return
+    const typed = descriptionTouched.current ? draft.description : null
+    const description = typed ?? running.description
+    resetDraft({ codeId: running.codeId, activity, description })
+    const category = {
+      codeId: running.codeId,
+      activity,
+      description,
+      ...(running.taskId ? { taskId: running.taskId } : {}),
+    }
+    const apply = shouldRetagInPlace(running)
+      ? apiPatchEntry(running.id, category)
+      : (typed !== null ? writeDescription(running.id, typed) : Promise.resolve()).then(() =>
+          apiSwitchTimer(category),
+        )
     apply
       .then(reload)
       .catch((err: unknown) => notifyError(errorMessage(err, 'Could not switch the timer.')))
@@ -806,7 +861,7 @@ function AppInner() {
   const deleteEntryWithUndo = (entry: Entry, onSettled?: () => void) => {
     apiDeleteEntry(entry.id)
       .then(() => {
-        setPendingDelete(entry)
+        setPendingUndo({ message: 'Entry deleted.', restore: () => restoreEntry(entry) })
         return reload()
       })
       .catch((err: unknown) => {
@@ -833,24 +888,27 @@ function AppInner() {
       .then(reload)
       .catch((err: unknown) => notifyError(errorMessage(err, 'Could not merge the entries.')))
   }
-  // Restore the most recently deleted Entry with its fields intact. Recreates it through the
-  // existing create endpoint (no dedicated undo/restore endpoint) — the entry gets a new id, but
-  // every field the user tracked (date, times, code, activity, description) is preserved.
-  const undoDelete = () => {
-    if (!pendingDelete) return
-    const { date, start, end, codeId, activity, description } = pendingDelete
-    setPendingDelete(null)
+  // Restore a deleted Entry with its fields intact. Recreates it through the existing create
+  // endpoint (no dedicated undo/restore endpoint) — the entry gets a new id, but every field the
+  // user tracked (date, times, code, activity, description) is preserved.
+  const restoreEntry = (entry: Entry) => {
+    const { date, start, end, codeId, activity, description } = entry
     apiCreateEntry({ date, start, end, codeId, activity, description })
       .then(reload)
       .catch(() => reload())
   }
+  const undoLast = () => {
+    if (!pendingUndo) return
+    setPendingUndo(null)
+    pendingUndo.restore()
+  }
 
   // Auto-dismiss the undo affordance once its window elapses.
   useEffect(() => {
-    if (!pendingDelete) return
-    const timeout = window.setTimeout(() => setPendingDelete(null), UNDO_WINDOW_MS)
+    if (!pendingUndo) return
+    const timeout = window.setTimeout(() => setPendingUndo(null), UNDO_WINDOW_MS)
     return () => window.clearTimeout(timeout)
-  }, [pendingDelete])
+  }, [pendingUndo])
 
   // ---- Code catalog (server-backed — BIZ-001 / BIZ-002) ----
   const reloadCodes = () =>
@@ -1313,8 +1371,29 @@ function AppInner() {
     setChecked(next)
   }
   const resetChecklistMarks = () => {
-    apiResetChecklist(periodStartFor(periodScheme, anchor))
-      .then(() => setChecked({}))
+    const before = checked
+    const date = periodStartFor(periodScheme, anchor)
+    apiResetChecklist(date)
+      .then(() => {
+        setChecked({})
+        const count = Object.values(before).filter(Boolean).length
+        // BIZ-095: re-tick exactly what was ticked — at period close, losing track of what is
+        // already keyed into the Timesheet system is the costliest mistake.
+        setPendingUndo({
+          message: `Checklist cleared (${count} ${count === 1 ? 'tick' : 'ticks'}).`,
+          restore: () => {
+            Object.keys(before).forEach((key) => {
+              const mark = before[key] ? parseChecklistKey(key) : null
+              if (mark) {
+                apiToggleChecklist(date, { ...mark, entered: true }).catch((err: unknown) =>
+                  notifyError(errorMessage(err, 'Could not restore the checklist.')),
+                )
+              }
+            })
+            setChecked(before)
+          },
+        })
+      })
       .catch((err: unknown) => notifyError(errorMessage(err, 'Could not reset the checklist.')))
   }
 
@@ -1425,6 +1504,10 @@ function AppInner() {
       onInsertBreak={running ? () => setBreakTarget(running) : undefined}
       switchTargets={switchTargets}
       onPickSwitchTarget={switchToTarget}
+      onPickActivity={(activity) => {
+        if (timerCodeId) pickTask(timerCodeId, activity)
+      }}
+      onSplitActivity={running ? splitActivityNow : undefined}
       startMinute={running?.start ?? null}
       onEditStart={(minute) => {
         if (running) {
@@ -1793,6 +1876,8 @@ function AppInner() {
           at={picker.at}
           onFetchLikely={fetchLikelyCodes}
           likelyCount={viewPreferences.likely_count}
+          currentCodeId={picker.target === 'timer' ? timerCodeId : null}
+          currentActivity={picker.target === 'timer' ? timerActivity : null}
           onCreateNew={(q) => setEditor({ code: null, initialName: q })}
           onCreateNewVirtual={() => {
             const reopenPicker = picker.target
@@ -1845,10 +1930,10 @@ function AppInner() {
         />
       )}
 
-      {pendingDelete && (
+      {pendingUndo && (
         <div className="wk-undo-toast" role="status">
-          <span>Entry deleted.</span>
-          <button type="button" className="wk-undo-toast-action" onClick={undoDelete}>
+          <span>{pendingUndo.message}</span>
+          <button type="button" className="wk-undo-toast-action" onClick={undoLast}>
             Undo
           </button>
         </div>

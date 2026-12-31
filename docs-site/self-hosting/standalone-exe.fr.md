@@ -3,6 +3,13 @@
 Pour les utilisateurs Windows qui ne veulent pas installer Docker, Python ni Node, Walker est aussi
 publié sous forme d'un programme autonome, en deux conditionnements.
 
+!!! info "Depuis la 2.0.0 : deux Walker sur la page Releases"
+
+    Le `walker.exe` de la release est désormais la **version Windows native** de Walker : un seul
+    fichier, sans navigateur ni serveur. Cette page décrit la **version serveur**, dont les fichiers
+    s'appellent `walker-server-<version>.exe` et `walker-server-<version>-windows.zip`. Plus bas,
+    `walker.exe` désigne l'exécutable de la version serveur.
+
 !!! warning "Deux téléchargements, parce que les antivirus s'en mêlent parfois"
 
     `walker.exe` est un fichier unique qui se décompresse lui-même en mémoire au démarrage. C'est
@@ -28,9 +35,9 @@ publié sous forme d'un programme autonome, en deux conditionnements.
 
 1. Allez sur la [page des releases](https://github.com/davidp57/Walker/releases) du projet sur GitHub.
 2. Téléchargez l'un des deux fichiers attachés à la dernière release :
-    - `walker.exe` — un seul fichier, rien à décompresser.
-    - `walker-<version>-windows.zip` — la version en dossier, décrite ci-dessous.
-3. Double-cliquez sur `walker.exe`.
+    - `walker-server-<version>.exe` — un seul fichier, rien à décompresser.
+    - `walker-server-<version>-windows.zip` — la version en dossier, décrite ci-dessous.
+3. Double-cliquez sur le `.exe`.
 
 C'est tout — pas d'installateur, pas de droits administrateur, pas de configuration de base de données
 séparée. Au premier lancement, Walker démarre son propre serveur web local et ouvre automatiquement

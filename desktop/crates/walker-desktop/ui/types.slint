@@ -1,0 +1,153 @@
+// Data passed from Rust to the UI.
+
+export struct SwitchBlock {
+    code-id: int,
+    name: string,
+    activity: string,
+    color: color,
+}
+
+export struct EntryRow {
+    id: int,
+    start: string,
+    end: string,
+    duration: string,
+    running: bool,
+    code-name: string,
+    code-number: string,
+    activity: string,
+    color: color,
+    has-code: bool,
+    categorized: bool,
+    description: string,
+    manual: bool,
+    overlap: bool,
+    can-merge-prev: bool,
+    task: string,
+}
+
+export struct DayGroup {
+    date: string,
+    label: string,
+    total: string,
+    today: bool,
+    location: string,
+    entries: [EntryRow],
+}
+
+// One line of the code picker: a code (activity empty when it has none) or a section header.
+export struct PickRow {
+    code-id: int,
+    activity: string,
+    name: string,
+    number: string,
+    color: color,
+    header: bool,
+    reference: bool,
+}
+
+export struct GridDay {
+    date: string,
+    num: string,
+    wd: string,
+    worked: bool,
+    absence: string,
+    today: bool,
+    total: string,
+    real-total: string,
+    location: string,
+}
+
+export struct GridCell {
+    text: string,
+    real: string,
+    has: bool,
+    entered: bool,
+    manual: bool,
+}
+
+export struct GridRow {
+    code-id: int,
+    activity: string,
+    name: string,
+    number: string,
+    label: string,
+    color: color,
+    total: string,
+    entered: int,
+    count: int,
+    cells: [GridCell],
+}
+
+export struct CodeItem {
+    id: int,
+    name: string,
+    number: string,
+    label: string,
+    customer: string,
+    type: string,
+    color: color,
+    activities: string,
+    activity-count: int,
+    virtual: bool,
+    backing: string,
+    obsolete: bool,
+    missing: bool,
+    total: string,
+}
+
+export struct TaskItem {
+    id: int,
+    title: string,
+    description: string,
+    status: string,
+    status-label: string,
+    status-index: int,
+    priority: string,
+    due: string,
+    due-label: string,
+    overdue: bool,
+    due-today: bool,
+    tags: string,
+    code-name: string,
+    code-color: color,
+    has-code: bool,
+    recurrence: string,
+    done: bool,
+}
+
+export struct StateItem {
+    id: string,
+    label: string,
+    count: int,
+}
+
+export struct AbsenceItem {
+    date: string,
+    label: string,
+    reason: string,
+}
+
+export struct BoardColumn {
+    id: string,
+    label: string,
+    terminal: bool,
+    tasks: [TaskItem],
+}
+
+export struct PlanDay {
+    date: string,
+    num: string,
+    // 0 off · 1 absence · 2 office · 3 home
+    kind: int,
+    past: bool,
+    today: bool,
+    explicit: bool,
+}
+
+export struct PlanMonth {
+    name: string,
+    offset: int,
+    home: int,
+    days: [PlanDay],
+}

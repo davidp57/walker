@@ -1,0 +1,118 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Dialog, Dot, Eyebrow, Field } from "widgets.slint";
+import { PickRow } from "types.slint";
+
+// The code picker: type to filter, ↑/↓ to move, Enter to pick, Esc to close (analysis C09, C10).
+// Rows are (code, activity) pairs, so one gesture picks both (C11).
+export component CodePicker inherits Dialog {
+    in property <[PickRow]> rows;
+    in-out property <int> selected: 0;
+    in-out property <string> query;
+    callback search(string);
+    callback pick(int, string);
+    callback pick-reference(string);
+    title: "Pick a code";
+    panel-width: 620px;
+
+    function first-pickable(from: int, step: int) -> int {
+        let i = from;
+        if i >= 0 && i < rows.length && rows[i].header {
+            return i + step;
+        }
+        i
+    }
+    function move(step: int) {
+        let n = rows.length;
+        if n == 0 { return; }
+        let next = first-pickable(max(0, min(n - 1, selected + step)), step);
+        selected = max(0, min(n - 1, next));
+        list.content-y = min(0px, max(-selected * 36px + 180px, list.visible-height - list.content-height));
+    }
+    function choose(i: int) {
+        if i < 0 || i >= rows.length || rows[i].header { return; }
+        if rows[i].reference {
+            pick-reference(rows[i].number);
+        } else {
+            pick(rows[i].code-id, rows[i].activity);
+        }
+    }
+
+    input := Field {
+        placeholder: "Search number, name or activity — ↑↓ to move, Enter to pick";
+        label: "Search codes";
+        text <=> root.query;
+        init => { self.focus-input(); }
+        edited(t) => {
+            root.selected = 0;
+            root.search(t);
+            root.selected = root.first-pickable(0, 1);
+        }
+        accepted => { root.choose(root.selected); }
+        key(e) => {
+            if e.text == Key.DownArrow { root.move(1); return true; }
+            if e.text == Key.UpArrow { root.move(-1); return true; }
+            if e.text == Key.PageDown { root.move(8); return true; }
+            if e.text == Key.PageUp { root.move(-8); return true; }
+            false
+        }
+        escape => { root.close(); }
+    }
+    list := ScrollView {
+        height: 420px;
+        VerticalLayout {
+            alignment: start;
+            for r[i] in root.rows: Rectangle {
+                height: r.header ? 30px : 36px;
+                border-radius: Theme.radius-sm;
+                background: r.header ? transparent : (i == root.selected ? Theme.accent-soft : (ta.has-hover ? Theme.hover : transparent));
+                border-width: i == root.selected && !r.header ? 1px : 0;
+                border-color: Theme.accent-line;
+                accessible-role: list-item;
+                accessible-label: r.header ? r.name : r.name + " " + r.activity + " " + r.number;
+                accessible-item-selected: i == root.selected;
+                ta := TouchArea {
+                    enabled: !r.header;
+                    mouse-cursor: pointer;
+                    clicked => { root.choose(i); }
+                }
+                if r.header: Eyebrow {
+                    x: 8px;
+                    text: r.name;
+                }
+                if !r.header: HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 10px;
+                    spacing: 10px;
+                    Dot { fill: r.reference ? Theme.text-lo : r.color; }
+                    Text {
+                        text: r.name;
+                        color: Theme.text-hi;
+                        font-size: 13px;
+                        font-weight: 600;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 2;
+                    }
+                    Text {
+                        text: r.activity;
+                        color: Theme.text;
+                        font-size: 13px;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        horizontal-stretch: 2;
+                    }
+                    Text {
+                        text: r.number;
+                        color: Theme.text-mid;
+                        font-family: Theme.mono;
+                        font-size: 11px;
+                        vertical-alignment: center;
+                        horizontal-alignment: right;
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}

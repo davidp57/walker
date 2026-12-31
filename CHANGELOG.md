@@ -5,6 +5,81 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-31
+
+### Added
+
+- **Native Windows version, groundwork** (ADR-0017). A new `desktop/` Cargo workspace starts the
+  native version of Walker — Rust + Slint in software rendering, one `.exe`, no browser. This first
+  step brings the domain rules (Timesheet periods and aggregation, virtual-code resolution,
+  quarter-hour rounding, Enter view order, recurrence, task states, likely codes, time input) and a
+  **shared domain case suite**: data files in `tests/fixtures/domain_cases/` that the Rust tests, the
+  pytest suite and the Vitest suite all check, so the two versions cannot drift apart. A new CI
+  workflow builds and tests it on Windows and publishes `walker.exe` as an artifact.
+- **Native version: storage and import of your data.** The native version has its own SQLite database
+  in `%APPDATA%\Walker Native` (schema migrations, one Timer at most, enforced by the database). On
+  first launch it imports the server version's `%APPDATA%\Walker\walker.db` once — codes real and
+  virtual, activities, reference catalog, entries and the running Timer, tasks, absences, settings and
+  checklist ticks — from a backup copy made first; the original is only ever read.
+- **Native version: Timer, Activity and the notification area.** The window has the Timer bar (one-click
+  Start, Stop always visible, discard with Undo, editable start time, Switch blocks that hide rather
+  than squeeze when space runs out), the Activity list by week (inline times and descriptions,
+  overlaps flagged, merge with the previous entry, breaks, resume, delete with Undo, per-day add and
+  work location), and a code picker driven by the keyboard (type, ↑/↓, Enter, Esc) whose rows pick
+  code and activity in one gesture, with likely codes first and the reference catalog after.
+  Closing the window keeps Walker in the notification area, whose icon shows the Timer and offers
+  Start/Stop, Open and Quit. Ctrl+Enter, Ctrl+K, Ctrl+1…5 and F1 (the shortcut list) work everywhere.
+- **Native version: the Timesheet period and the T&E script.** Review by code (to the minute, virtual
+  codes kept) and Enter in the Timesheet system (virtual codes merged into their real code, in the
+  T&E grid order, optional quarter-hour rounding with the real value on hover, a tick per cell, the
+  code number visible and copyable, progress, and Clear ticks that asks first and can be undone).
+  Off days shrink to a thin bar, absences are hatched, day totals show at top and bottom, and time
+  left uncategorized is named rather than silently missing. An optional local API on `127.0.0.1`
+  (port 8000 by default) answers the four routes the T&E filling script calls, with the same JSON,
+  so the script works unchanged against the native version.
+- **Native version: Code catalog, Tasks, Settings.** The catalog lists your codes with their time to
+  date, filters them, edits real and virtual codes (a palette of 64 colours, activities typed one per
+  line), retires and restores them, and deletes them only once their entries are moved to another
+  code or deleted with them; importing the Timesheet system's catalog says which file is expected and
+  can treat it as complete. Tasks come as a list (finished ones hidden by default) or a board whose
+  cards move between states with buttons, start a Timer in one click, roll recurring tasks forward on
+  completion, and use a plain-text description. Settings cover the work rhythm, period scheme, theme,
+  density, likely-code and Switch-block counts, task states, absences, the home-working days and
+  yearly allowance, start with Windows, the local API, and where the data lives.
+- **Work location and home-working planner** (#184). Each working day is worked at the office or from
+  home: a weekly rhythm in Settings, changed for a single day from Activity or from the period grid's
+  day header. The **Home planner** shows the calendar year, twelve months at once; a click switches a
+  working day between home and office, days already done are solid and planned ones outlined, and the
+  balance — done, planned, total, and what is left of a yearly allowance you set — stays in view.
+  Going over the allowance is shown, never prevented. The local API's period also reports each
+  working day's location (`work_location_by_day`).
+- **Native version: packaging.** `walker.exe` carries Walker's icon and file description; it starts
+  in about half a second, uses around 45 MB of memory and no measurable CPU at rest. `desktop/README.md`
+  explains how to install it and lists what the server version does that the native one does not.
+
+- **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
+  work meant opening the full code picker and finding, among a couple of hundred codes, the one you
+  were already on. The chip's activity line now opens a small menu with only that code's activities,
+  the current one ticked: a click corrects the running entry in place. A **from now** action next to
+  each activity closes the running entry instead and continues on the same code with the new activity
+  and the same description. The code picker, opened from the Timer, also lists your current code
+  first.
+
+### Changed
+
+- **Release downloads renamed.** The Release's `walker.exe` is now the native Windows version. The
+  server version's standalone program is published as `walker-server-<version>.exe` and
+  `walker-server-<version>-windows.zip`.
+
+### Fixed
+
+- **Discarding the Timer and clearing the checklist can be undone** (BIZ-095). The ✕ next to the
+  Timer clock deleted the running entry at once, and **Reset** on the Enter-in-Timesheet-system
+  checklist wiped every tick of the period — both in one click, with no way back. Discarding the
+  Timer now shows an **Undo** that brings it back with its original start, code, activity and
+  description. Reset moved next to the "lines entered" counter, away from the rounding toggle; it
+  asks "Clear N ticks?" first, and its **Undo** re-ticks exactly what was ticked.
+
 ## [1.16.2] - 2026-12-03
 
 ### Fixed

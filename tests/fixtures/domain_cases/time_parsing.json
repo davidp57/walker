@@ -1,0 +1,44 @@
+{
+  "$comment": "Time input and display rules. Reference: frontend/src/lib/time.ts (parseMilitaryClock, parseDuration, formatDuration, formatClock, formatStopwatch). A null 'expected' means no value (empty input).",
+  "military_clock": [
+    { "input": "1345", "expected": 825 },
+    { "input": "930", "expected": 570 },
+    { "input": "9", "expected": 540 },
+    { "input": "09", "expected": 540 },
+    { "input": "", "expected": null },
+    { "input": "abc", "expected": null },
+    { "input": "12:30", "expected": 750 },
+    { "input": "7h05", "expected": 425 },
+    { "input": "2575", "expected": 1439 },
+    { "input": "000", "expected": 0 },
+    { "input": "123456", "expected": 754 }
+  ],
+  "duration": [
+    { "input": "1:30", "expected": 90 },
+    { "input": "130", "expected": 90 },
+    { "input": "45", "expected": 45 },
+    { "input": "", "expected": 0 },
+    { "input": "2:", "expected": 120 },
+    { "input": "0230", "expected": 150 },
+    { "input": "12345", "expected": 754 },
+    { "input": " 0:05 ", "expected": 5 }
+  ],
+  "format_duration": [
+    { "minutes": 0, "expected": "0:00" },
+    { "minutes": 5, "expected": "0:05" },
+    { "minutes": 90, "expected": "1:30" },
+    { "minutes": 600, "expected": "10:00" }
+  ],
+  "format_clock": [
+    { "minutes": 0, "expected": "00:00" },
+    { "minutes": 825, "expected": "13:45" },
+    { "minutes": 1440, "expected": "00:00" },
+    { "minutes": -15, "expected": "23:45" }
+  ],
+  "format_stopwatch": [
+    { "seconds": 0, "expected": "0:00:00" },
+    { "seconds": 3725, "expected": "1:02:05" },
+    { "seconds": -3, "expected": "0:00:00" },
+    { "seconds": 36000, "expected": "10:00:00" }
+  ]
+}

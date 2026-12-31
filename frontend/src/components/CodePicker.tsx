@@ -26,6 +26,11 @@ interface CodePickerProps {
   // BIZ-084: how many rows the band may show, from the user's `likely_count` preference. `0` disables
   // the band outright — no request, no rendering.
   likelyCount?: number
+  // BIZ-094: the code (and activity) the target already carries — from the Timer, the running one.
+  // Shown first, above the likely band, so changing only the activity needs no search. Hidden once a
+  // query is typed, like the band.
+  currentCodeId?: string | null
+  currentActivity?: ActivityName | null
 }
 
 /** Modal chooser for a Timesheet code (+ Activity). Tiered search: your codes, then the reference catalog. */
@@ -41,6 +46,8 @@ export function CodePicker({
   at,
   onFetchLikely,
   likelyCount = DEFAULT_VIEW_PREFERENCES.likely_count,
+  currentCodeId = null,
+  currentActivity = null,
   codeOnly = false,
   realOnly = false,
 }: CodePickerProps) {
@@ -102,6 +109,33 @@ export function CodePicker({
   // and never a skeleton while loading, which would make the list below it jump.
   const showLikely = wantsLikely && !query.trim() && likely.length > 0
 
+  const currentCode =
+    !codeOnly && !query.trim() && currentCodeId
+      ? (codes.find((c) => c.id === currentCodeId) ?? null)
+      : null
+
+  const codeHead = (code: TimesheetCode) => (
+    <div className="wk-picker-code-head">
+      <span className="wk-dot" style={{ background: code.color }} />
+      <span>
+        <span className="wk-picker-name">
+          {code.name}
+          {code.isVirtual && (
+            <span
+              className="wk-act-chip"
+              style={{ marginLeft: 8, fontSize: 11, verticalAlign: 'middle' }}
+            >
+              virtual
+            </span>
+          )}
+        </span>
+        <span className="wk-picker-meta">
+          {code.number} · {code.label}
+        </span>
+      </span>
+    </div>
+  )
+
   return (
     <div className="wk-overlay" onClick={onClose}>
       <div className="wk-modal wk-modal--picker" onClick={(e) => e.stopPropagation()}>
@@ -121,6 +155,30 @@ export function CodePicker({
           />
         </div>
         <div className="wk-modal-body">
+          {currentCode && (
+            <div className="wk-picker-current">
+              <div className="wk-suggest-title">Current code</div>
+              <div className="wk-picker-code is-current">
+                {codeHead(currentCode)}
+                <div className="wk-picker-acts">
+                  {currentCode.activities.map((a) => {
+                    const isCurrent = a.label === currentActivity
+                    return (
+                      <button
+                        key={a.code || a.label}
+                        type="button"
+                        className={`wk-act${isCurrent ? ' is-current' : ''}`}
+                        aria-pressed={isCurrent}
+                        onClick={() => onPick(currentCode.id, a.label)}
+                      >
+                        {a.label}
+                      </button>
+                    )
+                  })}
+                </div>
+              </div>
+            </div>
+          )}
           {showLikely && (
             <div className="wk-likely">
               <div className="wk-suggest-title">Likely at this time</div>
@@ -144,27 +202,7 @@ export function CodePicker({
           )}
           {shown.length > 0 && <div className="wk-suggest-title">Your codes</div>}
           {shown.map(({ code, activities }) => {
-            const head = (
-              <div className="wk-picker-code-head">
-                <span className="wk-dot" style={{ background: code.color }} />
-                <span>
-                  <span className="wk-picker-name">
-                    {code.name}
-                    {code.isVirtual && (
-                      <span
-                        className="wk-act-chip"
-                        style={{ marginLeft: 8, fontSize: 11, verticalAlign: 'middle' }}
-                      >
-                        virtual
-                      </span>
-                    )}
-                  </span>
-                  <span className="wk-picker-meta">
-                    {code.number} · {code.label}
-                  </span>
-                </span>
-              </div>
-            )
+            const head = codeHead(code)
 
             // Code-only: the whole row is the pick target (no activity to choose).
             if (codeOnly) {
