@@ -1,0 +1,188 @@
+import { Theme } from "theme.slint";
+import { Button, Chip, Dot, Field } from "widgets.slint";
+import { SwitchBlock } from "types.slint";
+
+// The always-visible Timer bar. Stop/Start and the clock never yield width: the Switch blocks go
+// first, then the description field drops to its own line (analysis C02, ADR-0016).
+export component TimerBar inherits Rectangle {
+    in property <bool> running;
+    in property <string> elapsed: "0:00:00";
+    in property <string> since;
+    in-out property <string> description;
+    in property <string> code-name;
+    in property <string> code-number;
+    in property <string> activity;
+    in property <color> code-color;
+    in property <bool> has-code;
+    in property <bool> has-task;
+    in property <[SwitchBlock]> blocks;
+    callback toggle();
+    callback complete();
+    callback discard();
+    callback description-committed(string);
+    callback open-picker();
+    callback switch-to(int, string);
+    callback start-edited(string);
+
+    in property <bool> narrow;
+    height: narrow ? 124px : 76px;
+    background: Theme.panel;
+    Rectangle {
+        y: 0;
+        height: running ? 2px : 1px;
+        background: running ? Theme.accent : Theme.line;
+    }
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    VerticalLayout {
+        x: 0;
+        y: 0;
+        width: parent.width;
+        height: parent.height;
+        padding-left: 18px;
+        padding-right: 18px;
+        padding-top: narrow ? 10px : 0;
+        padding-bottom: narrow ? 10px : 0;
+        spacing: 8px;
+        alignment: center;
+        HorizontalLayout {
+            spacing: 12px;
+            height: 48px;
+            if !root.narrow: VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 1;
+                min-width: 200px;
+                max-width: 340px;
+                Field {
+                    text <=> root.description;
+                    placeholder: root.running ? "What are you working on?" : "What will you work on? (optional)";
+                    label: "Timer description";
+                    accepted(t) => { root.description-committed(t); }
+                    focus-lost(t) => { root.description-committed(t); }
+                }
+            }
+            if root.narrow: Rectangle { horizontal-stretch: 1; }
+            // Switch blocks: one click starts a new segment on that code.
+            // Blocks that do not fit are hidden, never squeezed: a block is clicked by position.
+            if !root.narrow: blocks-area := Rectangle {
+                horizontal-stretch: 4;
+                min-width: 0;
+                for b[i] in root.blocks: Chip {
+                    x: i * 158px;
+                    y: (parent.height - self.height) / 2;
+                    width: 150px;
+                    visible: (i + 1) * 158px <= blocks-area.width;
+                    text: b.name;
+                    dot: b.color;
+                    a11y: "Switch to " + b.name + " · " + b.activity;
+                    clicked => { root.switch-to(b.code-id, b.activity); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Chip {
+                    text: root.has-code ? root.code-name : "Uncategorized";
+                    sub: root.has-code ? (root.activity != "" ? root.activity : "no activity") : "";
+                    dot: root.has-code ? root.code-color : Theme.amber;
+                    attention: !root.has-code || root.activity == "";
+                    a11y: "Timer code: " + self.text + " " + self.sub + " (Ctrl+K)";
+                    max-width: 280px;
+                    min-width: 120px;
+                    clicked => { root.open-picker(); }
+                }
+            }
+            // The readout: a lit instrument panel when running.
+            Rectangle {
+                width: clock.preferred-width + 40px;
+                height: 46px;
+                y: 1px;
+                border-radius: Theme.radius-md;
+                background: root.running ? Theme.accent-soft : transparent;
+                border-width: root.running ? 1px : 0;
+                border-color: Theme.accent-line;
+                accessible-role: text;
+                accessible-label: (root.running ? "Timer running, " : "Timer stopped, ") + root.elapsed;
+                HorizontalLayout {
+                    padding-left: 12px;
+                    padding-right: 12px;
+                    spacing: 10px;
+                    Dot {
+                        size: 10px;
+                        fill: root.running ? Theme.accent : Theme.line;
+                    }
+                    VerticalLayout {
+                        alignment: center;
+                        clock := Text {
+                            text: root.elapsed;
+                            font-family: Theme.mono;
+                            font-size: 27px;
+                            color: root.running ? Theme.accent : Theme.text-mid;
+                        }
+                    }
+                }
+            }
+            if root.running: VerticalLayout {
+                alignment: center;
+                Text {
+                    text: "since";
+                    font-size: 11px;
+                    color: Theme.text-lo;
+                }
+                Field {
+                    width: 64px;
+                    height: 26px;
+                    mono: true;
+                    font-px: 12px;
+                    text: root.since;
+                    label: "Timer start time (HHMM)";
+                    accepted(t) => { root.start-edited(t); self.blur-input(); }
+                }
+            }
+            if root.running: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "×";
+                    kind: "danger";
+                    tooltip: "Discard this Timer (Undo available)";
+                    h: 32px;
+                    clicked => { root.discard(); }
+                }
+            }
+            if root.running && root.has-task: VerticalLayout {
+                alignment: center;
+                Button {
+                    text: "Complete";
+                    tooltip: "Stop and mark the task done";
+                    h: 40px;
+                    clicked => { root.complete(); }
+                }
+            }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: root.running ? "Stop" : "Start";
+                    kind: "primary";
+                    tooltip: "Ctrl+Enter";
+                    min-w: 96px;
+                    h: 40px;
+                    clicked => { root.toggle(); }
+                }
+            }
+        }
+        if root.narrow: HorizontalLayout {
+            height: 36px;
+            spacing: 8px;
+            Field {
+                text <=> root.description;
+                placeholder: "What are you working on?";
+                label: "Timer description";
+                accepted(t) => { root.description-committed(t); }
+                focus-lost(t) => { root.description-committed(t); }
+            }
+        }
+    }
+}

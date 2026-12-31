@@ -1,0 +1,47 @@
+// Data passed from Rust to the UI.
+
+export struct SwitchBlock {
+    code-id: int,
+    name: string,
+    activity: string,
+    color: color,
+}
+
+export struct EntryRow {
+    id: int,
+    start: string,
+    end: string,
+    duration: string,
+    running: bool,
+    code-name: string,
+    code-number: string,
+    activity: string,
+    color: color,
+    has-code: bool,
+    categorized: bool,
+    description: string,
+    manual: bool,
+    overlap: bool,
+    can-merge-prev: bool,
+    task: string,
+}
+
+export struct DayGroup {
+    date: string,
+    label: string,
+    total: string,
+    today: bool,
+    location: string,
+    entries: [EntryRow],
+}
+
+// One line of the code picker: a code (activity empty when it has none) or a section header.
+export struct PickRow {
+    code-id: int,
+    activity: string,
+    name: string,
+    number: string,
+    color: color,
+    header: bool,
+    reference: bool,
+}
