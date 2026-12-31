@@ -5,6 +5,8 @@ All notable changes to Walker are documented here. Format loosely follows
 
 ## [Unreleased]
 
+## [2.0.0] - 2026-12-31
+
 ### Added
 
 - **Native Windows version, groundwork** (ADR-0017). A new `desktop/` Cargo workspace starts the
@@ -62,6 +64,12 @@ All notable changes to Walker are documented here. Format loosely follows
   each activity closes the running entry instead and continues on the same code with the new activity
   and the same description. The code picker, opened from the Timer, also lists your current code
   first.
+
+### Changed
+
+- **Release downloads renamed.** The Release's `walker.exe` is now the native Windows version. The
+  server version's standalone program is published as `walker-server-<version>.exe` and
+  `walker-server-<version>-windows.zip`.
 
 ### Fixed
 

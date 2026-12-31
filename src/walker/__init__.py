@@ -1,3 +1,3 @@
 """Walker — personal time tracker feeding the Timesheet system."""
 
-__version__ = "1.16.2"
+__version__ = "2.0.0"

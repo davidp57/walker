@@ -67,8 +67,10 @@ same `-Path` later to pick up newer commits.
 
 ## Standalone Windows build
 
-`.\scripts\build-exe.ps1` produces both published artifacts: `dist\walker.exe` (one file) and
+`.\scripts\build-exe.ps1` produces both server-version artifacts: `dist\walker.exe` (one file) and
 `dist\walker-<version>-windows.zip` (the same program with its dependencies in a folder beside it).
+Releases publish them as `walker-server-<version>.exe` and `walker-server-<version>-windows.zip`;
+the Release's `walker.exe` is the native version (`desktop/`).
 Pass `-Mode onefile` or `-Mode onedir` to build just one. `.github/workflows/cd-exe.yml` runs the
 same two builds and attaches both to a tagged release.
 
