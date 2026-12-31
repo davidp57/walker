@@ -303,3 +303,18 @@ fn imports_a_real_database_copy() {
         println!("checklist {d} {} {} {minutes}", list.entered, list.total);
     }
 }
+
+#[test]
+fn entry_days_page_through_the_history_newest_first() {
+    let (mut s, _) = store_with_code();
+    for d in ["2026-11-02", "2026-11-02", "2026-12-01", "2026-12-15", "2026-12-31"] {
+        s.create_entry(
+            &NewEntry { date: Some(day(d)), start: 540, end: Some(600), ..Default::default() },
+            day("2026-12-31"),
+        )
+        .unwrap();
+    }
+    assert_eq!(s.entry_days(day("2026-12-31"), 2).unwrap(), vec![day("2026-12-31"), day("2026-12-15")]);
+    assert_eq!(s.entry_days(day("2026-12-14"), 10).unwrap(), vec![day("2026-12-01"), day("2026-11-02")]);
+    assert!(s.entry_days(day("2026-11-01"), 10).unwrap().is_empty());
+}

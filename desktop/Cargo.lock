@@ -5139,7 +5139,7 @@ dependencies = [
 
 [[package]]
 name = "walker-core"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "chrono",
  "csv",
@@ -5154,7 +5154,7 @@ dependencies = [
 
 [[package]]
 name = "walker-desktop"
-version = "2.0.0"
+version = "2.0.1"
 dependencies = [
  "arboard",
  "chrono",

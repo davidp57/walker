@@ -37,7 +37,9 @@ pub enum Undo {
 }
 
 pub struct UiState {
-    week: NaiveDate,
+    /// `None` follows today; `Some` after jumping to a date.
+    history_anchor: Option<NaiveDate>,
+    history_days: usize,
     period_on: NaiveDate,
     pub pick_target: PickTarget,
     pub edit_code: Option<i64>,
@@ -67,7 +69,8 @@ impl Ctrl {
             store: RefCell::new(store),
             ui: ui.as_weak(),
             state: RefCell::new(UiState {
-                week: views::week_start(now().date()),
+                history_anchor: None,
+                history_days: views::HISTORY_PAGE,
                 period_on: now().date(),
                 pick_target: PickTarget::Timer,
                 edit_code: None,
@@ -148,11 +151,15 @@ impl Ctrl {
         ui.set_theme_pref(ss(settings.theme.as_str()));
         ui.set_compact(settings.density == "compact");
         let n = now();
-        let week = self.state.borrow().week;
-        let view = views::activity(&store, week, n)?;
+        let (anchor, count) = {
+            let st = self.state.borrow();
+            (st.history_anchor, st.history_days)
+        };
+        let view = views::activity(&store, anchor.unwrap_or(n.date()), count, n)?;
         ui.set_days(model(view.days));
         ui.set_range_label(ss(view.range_label));
-        ui.set_week_total(ss(view.week_total));
+        ui.set_history_has_more(view.has_more);
+        ui.set_history_following_today(anchor.is_none());
         ui.set_uncategorized(views::uncategorized_count(&store, n.date())?);
         ui.set_blocks(model(views::switch_blocks(&store, n)?));
         if ui.get_screen() == "period" {
@@ -569,16 +576,30 @@ impl Ctrl {
                 )
             });
         });
-        on!(on_prev_week, |me| {
-            me.state.borrow_mut().week -= Duration::days(7);
+        on!(on_history_load_more, |me| {
+            me.state.borrow_mut().history_days += views::HISTORY_PAGE;
             me.refresh();
         });
-        on!(on_next_week, |me| {
-            me.state.borrow_mut().week += Duration::days(7);
-            me.refresh();
+        on!(on_history_go_to_date, |me, text| {
+            match NaiveDate::parse_from_str(text.trim(), "%Y-%m-%d") {
+                Ok(day) => {
+                    {
+                        let mut st = me.state.borrow_mut();
+                        st.history_anchor = (day < now().date()).then_some(day);
+                        st.history_days = views::HISTORY_PAGE;
+                    }
+                    me.ui().set_history_jump_date(ss(""));
+                    me.refresh();
+                }
+                Err(_) => me.toast("Type the date as YYYY-MM-DD, e.g. 2026-11-02.", true, None),
+            }
         });
-        on!(on_this_week, |me| {
-            me.state.borrow_mut().week = views::week_start(now().date());
+        on!(on_history_go_today, |me| {
+            {
+                let mut st = me.state.borrow_mut();
+                st.history_anchor = None;
+                st.history_days = views::HISTORY_PAGE;
+            }
             me.refresh();
         });
         on!(on_add_entry, |me, d| me.add_entry(&d));
