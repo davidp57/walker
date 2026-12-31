@@ -12,8 +12,9 @@ import { PeriodScreen } from "period.slint";
 import { CatalogApi, CatalogScreen, CodeEditor, BlockingDialog, ImportDialog } from "codes.slint";
 import { TasksApi, TasksScreen, TaskEditor } from "tasks.slint";
 import { SettingsApi, SettingsScreen } from "settings.slint";
+import { PlannerApi, PlannerScreen } from "planner.slint";
 
-export { Theme, CatalogApi, TasksApi, SettingsApi, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
+export { Theme, CatalogApi, TasksApi, SettingsApi, PlannerApi, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
 
 component NavItem inherits Rectangle {
     in property <string> text;
@@ -221,7 +222,8 @@ export component AppWindow inherits Window {
             if e.modifiers.control && e.text == "2" { root.navigate("period"); return accept; }
             if e.modifiers.control && e.text == "3" { root.navigate("tasks"); return accept; }
             if e.modifiers.control && e.text == "4" { root.navigate("codes"); return accept; }
-            if e.modifiers.control && e.text == "5" { root.navigate("settings"); return accept; }
+            if e.modifiers.control && e.text == "5" { root.navigate("planner"); return accept; }
+            if e.modifiers.control && e.text == "6" { root.navigate("settings"); return accept; }
             if e.text == Key.F1 { root.dialog = "shortcuts"; return accept; }
             reject
         }
@@ -262,7 +264,8 @@ export component AppWindow inherits Window {
                     NavItem { text: "Timesheet period"; shortcut: "^2"; active: root.screen == "period"; clicked => { root.navigate("period"); } }
                     NavItem { text: "Tasks"; shortcut: "^3"; active: root.screen == "tasks"; clicked => { root.navigate("tasks"); } }
                     NavItem { text: "Code catalog"; shortcut: "^4"; active: root.screen == "codes"; clicked => { root.navigate("codes"); } }
-                    NavItem { text: "Settings"; shortcut: "^5"; active: root.screen == "settings"; clicked => { root.navigate("settings"); } }
+                    NavItem { text: "Home planner"; shortcut: "^5"; active: root.screen == "planner"; clicked => { root.navigate("planner"); } }
+                    NavItem { text: "Settings"; shortcut: "^6"; active: root.screen == "settings"; clicked => { root.navigate("settings"); } }
                     Rectangle { vertical-stretch: 1; }
                     NavItem { text: "Help (documentation)"; clicked => { root.open-help(); } }
                     NavItem { text: "Keyboard shortcuts"; shortcut: "F1"; clicked => { root.dialog = "shortcuts"; } }
@@ -343,6 +346,7 @@ export component AppWindow inherits Window {
                 if root.screen == "codes": CatalogScreen { vertical-stretch: 1; }
                 if root.screen == "tasks": TasksScreen { vertical-stretch: 1; }
                 if root.screen == "settings": SettingsScreen { vertical-stretch: 1; }
+                if root.screen == "planner": PlannerScreen { vertical-stretch: 1; }
             }
         }
 
@@ -422,7 +426,7 @@ export component AppWindow inherits Window {
             for s in [
                 { k: "Ctrl+Enter", d: "Start or stop the Timer" },
                 { k: "Ctrl+K", d: "Pick the Timer's code" },
-                { k: "Ctrl+1 … Ctrl+5", d: "Activity, Timesheet period, Tasks, Code catalog, Settings" },
+                { k: "Ctrl+1 … Ctrl+6", d: "Activity, Timesheet period, Tasks, Code catalog, Home planner, Settings" },
                 { k: "↑ ↓  Enter", d: "Move and pick in the code picker" },
                 { k: "Esc", d: "Close a dialog" },
                 { k: "Tab", d: "Move between controls; Space or Enter activates" },

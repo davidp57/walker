@@ -143,6 +143,28 @@ fn day_map<T: Into<Value> + Copy>(m: &std::collections::BTreeMap<u32, T>) -> Val
 /// `GET /api/period/{date}` — the per-code grid (not resolved), like the server's `PeriodRead`.
 pub fn period_json(store: &Store, on: NaiveDate) -> crate::store::Result<Value> {
     let (grid, _) = store.period_grid(on)?;
+    let settings = store.settings()?;
+    let absences = settings.absence_dates();
+    let explicit = store.work_locations(grid.start, grid.end)?;
+    let input = crate::planner::PlannerInput {
+        workdays: settings.workdays,
+        home_weekdays: settings.home_weekdays,
+        absences: &absences,
+        explicit: &explicit,
+        allowance: None,
+    };
+    let today = chrono::Local::now().date_naive();
+    let locations: serde_json::Map<String, Value> = crate::period::days(grid.start, grid.end)
+        .into_iter()
+        .filter_map(|d| {
+            let place = match crate::planner::classify(d, today, &input).kind {
+                crate::planner::DayKind::Home => "home",
+                crate::planner::DayKind::Office => "office",
+                _ => return None,
+            };
+            Some((chrono::Datelike::day(&d).to_string(), json!(place)))
+        })
+        .collect();
     Ok(json!({
         "start": grid.start.format("%Y-%m-%d").to_string(),
         "end": grid.end.format("%Y-%m-%d").to_string(),
@@ -153,6 +175,8 @@ pub fn period_json(store: &Store, on: NaiveDate) -> crate::store::Result<Value> 
             "manual_by_day": day_map(&r.manual_by_day),
         })).collect::<Vec<_>>(),
         "uncategorized_by_day": day_map(&grid.uncategorized_by_day),
+        // Issue #184: where each working day is worked, for tools that key the Timesheet system.
+        "work_location_by_day": locations,
     }))
 }
 

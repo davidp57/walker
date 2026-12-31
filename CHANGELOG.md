@@ -44,6 +44,16 @@ All notable changes to Walker are documented here. Format loosely follows
   completion, and use a plain-text description. Settings cover the work rhythm, period scheme, theme,
   density, likely-code and Switch-block counts, task states, absences, the home-working days and
   yearly allowance, start with Windows, the local API, and where the data lives.
+- **Work location and home-working planner** (#184). Each working day is worked at the office or from
+  home: a weekly rhythm in Settings, changed for a single day from Activity or from the period grid's
+  day header. The **Home planner** shows the calendar year, twelve months at once; a click switches a
+  working day between home and office, days already done are solid and planned ones outlined, and the
+  balance — done, planned, total, and what is left of a yearly allowance you set — stays in view.
+  Going over the allowance is shown, never prevented. The local API's period also reports each
+  working day's location (`work_location_by_day`).
+- **Native version: packaging.** `walker.exe` carries Walker's icon and file description; it starts
+  in about half a second, uses around 45 MB of memory and no measurable CPU at rest. `desktop/README.md`
+  explains how to install it and lists what the server version does that the native one does not.
 
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you

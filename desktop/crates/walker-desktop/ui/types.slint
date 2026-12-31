@@ -134,3 +134,20 @@ export struct BoardColumn {
     terminal: bool,
     tasks: [TaskItem],
 }
+
+export struct PlanDay {
+    date: string,
+    num: string,
+    // 0 off · 1 absence · 2 office · 3 home
+    kind: int,
+    past: bool,
+    today: bool,
+    explicit: bool,
+}
+
+export struct PlanMonth {
+    name: string,
+    offset: int,
+    home: int,
+    days: [PlanDay],
+}

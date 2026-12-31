@@ -1,0 +1,188 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Eyebrow } from "widgets.slint";
+import { PlanDay, PlanMonth } from "types.slint";
+
+export global PlannerApi {
+    in property <int> year;
+    in property <[PlanMonth]> months;
+    in property <int> realised;
+    in property <int> planned;
+    in property <bool> has-allowance;
+    in property <int> allowance;
+    in property <int> remaining;
+    callback prev-year();
+    callback next-year();
+    callback toggle(string);
+}
+
+global P {
+    out property <length> cell: 34px;
+    out property <length> gap: 3px;
+}
+
+component DayCell inherits Rectangle {
+    in property <PlanDay> d;
+    width: P.cell;
+    height: P.cell - 6px;
+    border-radius: 6px;
+    // Home days in accent; realised ones solid, planned ones outlined.
+    background: d.kind == 3 ? (d.past ? Theme.accent : Theme.accent-soft) : (d.kind == 1 ? Theme.raised : transparent);
+    border-width: d.today ? 2px : (d.kind == 3 && !d.past ? 1px : 0);
+    border-color: d.today ? Theme.amber : Theme.accent;
+    accessible-role: checkbox;
+    accessible-label: d.date + (d.kind == 3 ? " home" : d.kind == 2 ? " office" : d.kind == 1 ? " absence" : " not worked") + (d.past ? ", done" : ", planned");
+    accessible-checked: d.kind == 3;
+    accessible-action-default => { if d.kind >= 2 { PlannerApi.toggle(d.date); } }
+    ta := TouchArea {
+        enabled: d.kind >= 2;
+        mouse-cursor: self.enabled ? pointer : default;
+        clicked => { PlannerApi.toggle(d.date); }
+    }
+    if ta.has-hover && d.kind >= 2: Rectangle { border-radius: 6px; border-width: 1px; border-color: Theme.accent-line; }
+    Text {
+        text: d.num;
+        font-family: Theme.mono;
+        font-size: 12px;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+        color: d.kind == 3 && d.past ? Theme.on-accent : (d.kind == 0 ? Theme.text-lo.with-alpha(0.5) : (d.kind == 1 ? Theme.text-lo : (d.past ? Theme.text-mid : Theme.text-hi)));
+    }
+    if d.explicit && d.kind >= 2: Rectangle {
+        x: parent.width - 6px;
+        y: 3px;
+        width: 3px;
+        height: 3px;
+        border-radius: 2px;
+        background: d.kind == 3 && d.past ? Theme.on-accent : Theme.text-mid;
+    }
+}
+
+component Month inherits Rectangle {
+    in property <PlanMonth> m;
+    width: 7 * (P.cell + P.gap) + 24px;
+    height: 7 * (P.cell - 6px + P.gap) + 56px;
+    background: Theme.panel;
+    border-radius: Theme.radius-lg;
+    border-width: 1px;
+    border-color: Theme.line;
+    Text {
+        x: 12px;
+        y: 10px;
+        text: m.name;
+        font-family: Theme.slab;
+        font-size: 15px;
+        font-weight: 600;
+        color: Theme.text-hi;
+    }
+    Text {
+        x: parent.width - self.width - 12px;
+        y: 12px;
+        text: m.home + " home";
+        font-family: Theme.mono;
+        font-size: 11px;
+        color: Theme.text-mid;
+    }
+    for w[i] in ["M", "T", "W", "T", "F", "S", "S"]: Text {
+        x: 12px + i * (P.cell + P.gap);
+        y: 34px;
+        width: P.cell;
+        text: w;
+        font-family: Theme.mono;
+        font-size: 11px;
+        color: Theme.text-lo;
+        horizontal-alignment: center;
+    }
+    for d[i] in m.days: DayCell {
+        d: d;
+        x: 12px + mod(i + m.offset, 7) * (P.cell + P.gap);
+        y: 52px + floor((i + m.offset) / 7) * (P.cell - 6px + P.gap);
+    }
+}
+
+export component PlannerScreen inherits Rectangle {
+    VerticalLayout {
+        padding-left: 30px;
+        padding-right: 30px;
+        padding-top: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text { text: "Home-working planner"; font-family: Theme.slab; font-size: 24px; font-weight: 600; color: Theme.text-hi; vertical-alignment: center; }
+            Rectangle { horizontal-stretch: 1; }
+            Button { text: "‹"; tooltip: "Previous year"; clicked => { PlannerApi.prev-year(); } }
+            Text { text: PlannerApi.year; font-family: Theme.mono; font-size: 15px; color: Theme.text-hi; vertical-alignment: center; }
+            Button { text: "›"; tooltip: "Next year"; clicked => { PlannerApi.next-year(); } }
+        }
+        // The balance, always in view.
+        Rectangle {
+            height: 56px;
+            background: Theme.panel;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: PlannerApi.has-allowance && PlannerApi.remaining < 0 ? Theme.amber-line : Theme.line;
+            accessible-role: text;
+            accessible-label: PlannerApi.realised + " home days done, " + PlannerApi.planned + " planned" + (PlannerApi.has-allowance ? ", allowance " + PlannerApi.allowance + ", " + (PlannerApi.remaining >= 0 ? PlannerApi.remaining + " left" : "over by " + (-PlannerApi.remaining)) : "");
+            HorizontalLayout {
+                padding-left: 18px;
+                padding-right: 18px;
+                spacing: 26px;
+                for s in [
+                    { k: "DONE", v: PlannerApi.realised, hi: false },
+                    { k: "PLANNED", v: PlannerApi.planned, hi: false },
+                    { k: "TOTAL", v: PlannerApi.realised + PlannerApi.planned, hi: true },
+                ]: VerticalLayout {
+                    alignment: center;
+                    Eyebrow { text: s.k; }
+                    Text { text: s.v; font-family: Theme.mono; font-size: 20px; color: s.hi ? Theme.accent : Theme.text-hi; }
+                }
+                if PlannerApi.has-allowance: VerticalLayout {
+                    alignment: center;
+                    Eyebrow { text: "ALLOWANCE"; }
+                    Text { text: PlannerApi.allowance; font-family: Theme.mono; font-size: 20px; color: Theme.text-hi; }
+                }
+                if PlannerApi.has-allowance: VerticalLayout {
+                    alignment: center;
+                    Eyebrow { text: PlannerApi.remaining >= 0 ? "LEFT" : "OVER BY"; }
+                    Text {
+                        text: abs(PlannerApi.remaining);
+                        font-family: Theme.mono;
+                        font-size: 20px;
+                        color: PlannerApi.remaining >= 0 ? Theme.green : Theme.amber;
+                    }
+                }
+                if !PlannerApi.has-allowance: Text {
+                    text: "Set a yearly allowance in Settings to see what is left.";
+                    color: Theme.text-mid;
+                    font-size: 12px;
+                    vertical-alignment: center;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
+                    Text { text: "Click a working day to switch home / office."; color: Theme.text-mid; font-size: 12px; horizontal-alignment: right; }
+                    Text { text: "Solid = done · outlined = planned · dot = changed from your weekly rhythm"; color: Theme.text-lo; font-size: 11px; horizontal-alignment: right; }
+                }
+            }
+        }
+        sv := ScrollView {
+            vertical-stretch: 1;
+            property <int> per-row: max(1, floor((self.visible-width + 14px) / (7 * (P.cell + P.gap) + 24px + 14px)));
+            content-height: ceil(12 / self.per-row) * (7 * (P.cell - 6px + P.gap) + 56px + 14px);
+            content-width: self.visible-width;
+            Rectangle {
+                x: 0;
+                y: 0;
+                width: sv.visible-width;
+                height: sv.content-height;
+                for m[i] in PlannerApi.months: Month {
+                    m: m;
+                    x: mod(i, sv.per-row) * (self.width + 14px);
+                    y: floor(i / sv.per-row) * (self.height + 14px);
+                }
+            }
+        }
+        Rectangle { height: 12px; }
+    }
+}

@@ -10,6 +10,7 @@ pub mod likely;
 pub mod overlaps;
 pub mod palette;
 pub mod period;
+pub mod planner;
 pub mod recurrence;
 pub mod rounding;
 pub mod search;

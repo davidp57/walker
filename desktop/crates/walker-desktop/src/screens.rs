@@ -18,7 +18,10 @@ use walker_core::time::format_duration;
 
 use crate::controller::{Ctrl, PickTarget, Undo, now};
 use crate::views::{color, model, ss};
-use crate::{AbsenceItem, BoardColumn, CatalogApi, CodeItem, SettingsApi, StateItem, TaskItem, TasksApi};
+use crate::{
+    AbsenceItem, BoardColumn, CatalogApi, CodeItem, PlanDay, PlanMonth, PlannerApi, SettingsApi, StateItem, TaskItem,
+    TasksApi,
+};
 
 type Res<T> = walker_core::store::Result<T>;
 
@@ -98,6 +101,7 @@ pub fn refresh(ctrl: &Ctrl, store: &Store, settings: &Settings, today: NaiveDate
         "codes" => refresh_catalog(&ui, store),
         "tasks" => refresh_tasks(&ui, store, settings, today),
         "settings" => refresh_settings(&ui, store, settings),
+        "planner" => refresh_planner(&ui, store, settings, ctrl.state.borrow().planner_year, today),
         _ => Ok(()),
     }
 }
@@ -268,6 +272,68 @@ fn refresh_settings(ui: &crate::AppWindow, store: &Store, settings: &Settings) -
         .map(|(at, source, backup, summary)| format!("\nImported {at} from {source}: {summary}.\nBackup: {backup}"))
         .unwrap_or_default();
     api.set_data_info(ss(format!("Database: {}{import}", dir.join("walker.db").display())));
+    Ok(())
+}
+
+fn planner_input<'a>(
+    settings: &Settings,
+    absences: &'a [NaiveDate],
+    explicit: &'a std::collections::BTreeMap<NaiveDate, walker_core::store::WorkLocation>,
+) -> walker_core::planner::PlannerInput<'a> {
+    walker_core::planner::PlannerInput {
+        workdays: settings.workdays,
+        home_weekdays: settings.home_weekdays,
+        absences,
+        explicit,
+        allowance: settings.home_quota,
+    }
+}
+
+fn refresh_planner(ui: &crate::AppWindow, store: &Store, settings: &Settings, year: i32, today: NaiveDate) -> Res<()> {
+    use walker_core::chrono::Datelike;
+    use walker_core::planner::DayKind;
+    let api = ui.global::<PlannerApi>();
+    let start = NaiveDate::from_ymd_opt(year, 1, 1).unwrap_or(today);
+    let end = NaiveDate::from_ymd_opt(year, 12, 31).unwrap_or(today);
+    let explicit = store.work_locations(start, end)?;
+    let absences = settings.absence_dates();
+    let (days, balance) = walker_core::planner::year(year, today, &planner_input(settings, &absences, &explicit));
+    let months = (1..=12)
+        .map(|m| {
+            let in_month: Vec<_> = days.iter().filter(|d| d.date.month() == m).collect();
+            let first = in_month[0].date;
+            PlanMonth {
+                name: ss(first.format("%B").to_string()),
+                offset: first.weekday().num_days_from_monday() as i32,
+                home: in_month.iter().filter(|d| d.kind == DayKind::Home).count() as i32,
+                days: model(
+                    in_month
+                        .iter()
+                        .map(|d| PlanDay {
+                            date: ss(d.date.format("%Y-%m-%d").to_string()),
+                            num: ss(d.date.day().to_string()),
+                            kind: match d.kind {
+                                DayKind::Off => 0,
+                                DayKind::Absence => 1,
+                                DayKind::Office => 2,
+                                DayKind::Home => 3,
+                            },
+                            past: d.past,
+                            today: d.date == today,
+                            explicit: d.explicit,
+                        })
+                        .collect(),
+                ),
+            }
+        })
+        .collect();
+    api.set_year(year);
+    api.set_months(model(months));
+    api.set_realised(balance.realised as i32);
+    api.set_planned(balance.planned as i32);
+    api.set_has_allowance(balance.allowance.is_some());
+    api.set_allowance(balance.allowance.unwrap_or(0) as i32);
+    api.set_remaining(balance.remaining().unwrap_or(0) as i32);
     Ok(())
 }
 
@@ -692,6 +758,26 @@ pub fn wire(ctrl: &Rc<Ctrl>) {
         }
     });
 
+    on!(PlannerApi, on_prev_year, |me| {
+        me.state.borrow_mut().planner_year -= 1;
+        me.refresh();
+    });
+    on!(PlannerApi, on_next_year, |me| {
+        me.state.borrow_mut().planner_year += 1;
+        me.refresh();
+    });
+    on!(PlannerApi, on_toggle, |me, date| {
+        if let Ok(day) = NaiveDate::parse_from_str(&date, "%Y-%m-%d") {
+            me.act(|s| {
+                let settings = s.settings()?;
+                let absences = settings.absence_dates();
+                let explicit = s.work_locations(day, day)?;
+                let current =
+                    walker_core::planner::classify(day, now().date(), &planner_input(&settings, &absences, &explicit));
+                s.set_work_location(day, walker_core::planner::toggle(day, current.kind, &settings.home_weekdays))
+            });
+        }
+    });
     on!(SettingsApi, on_save_general, |me| me.save_settings());
     on!(SettingsApi, on_toggle_workday, |me, i| {
         me.act(|s| {
