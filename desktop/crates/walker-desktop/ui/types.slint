@@ -45,3 +45,36 @@ export struct PickRow {
     header: bool,
     reference: bool,
 }
+
+export struct GridDay {
+    date: string,
+    num: string,
+    wd: string,
+    worked: bool,
+    absence: string,
+    today: bool,
+    total: string,
+    real-total: string,
+    location: string,
+}
+
+export struct GridCell {
+    text: string,
+    real: string,
+    has: bool,
+    entered: bool,
+    manual: bool,
+}
+
+export struct GridRow {
+    code-id: int,
+    activity: string,
+    name: string,
+    number: string,
+    label: string,
+    color: color,
+    total: string,
+    entered: int,
+    count: int,
+    cells: [GridCell],
+}

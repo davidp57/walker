@@ -4,12 +4,13 @@ import "fonts/ZillaSlab-SemiBold.ttf";
 import { Palette } from "std-widgets.slint";
 import { Theme } from "theme.slint";
 import { Button, Dialog, Eyebrow, Field, FocusRing } from "widgets.slint";
-import { DayGroup, EntryRow, PickRow, SwitchBlock } from "types.slint";
+import { DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock } from "types.slint";
 import { TimerBar } from "timer_bar.slint";
 import { ActivityScreen } from "activity.slint";
 import { CodePicker } from "picker.slint";
+import { PeriodScreen } from "period.slint";
 
-export { Theme, DayGroup, EntryRow, PickRow, SwitchBlock }
+export { Theme, DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock }
 
 component NavItem inherits Rectangle {
     in property <string> text;
@@ -122,6 +123,17 @@ export component AppWindow inherits Window {
     in property <string> week-total;
     in property <int> uncategorized;
 
+    // Timesheet period
+    in property <string> period-label;
+    in property <bool> period-enter;
+    in property <bool> period-rounding;
+    in property <[GridDay]> period-days;
+    in property <[GridRow]> period-rows;
+    in property <string> period-total;
+    in property <string> period-uncategorized;
+    in property <int> period-entered;
+    in property <int> period-count;
+
     // Picker
     in property <[PickRow]> pick-rows;
     in-out property <string> pick-query;
@@ -163,6 +175,14 @@ export component AppWindow inherits Window {
     callback picked-reference(string);
     callback confirm-break();
     callback close-dialog();
+    callback period-prev();
+    callback period-next();
+    callback period-current();
+    callback period-set-mode(bool);
+    callback period-set-rounding(bool);
+    callback period-toggle-cell(int, string, string, bool);
+    callback period-reset-confirmed();
+    callback copy-text(string);
     callback undo();
     callback dismiss-toast();
 
@@ -289,7 +309,28 @@ export component AppWindow inherits Window {
                     resume(id) => { root.entry-resume(id); }
                     open-break(id) => { root.entry-open-break(id); }
                 }
-                if root.screen != "activity": Rectangle {
+                if root.screen == "period": PeriodScreen {
+                    vertical-stretch: 1;
+                    period-label: root.period-label;
+                    enter: root.period-enter;
+                    rounding: root.period-rounding;
+                    days: root.period-days;
+                    rows: root.period-rows;
+                    grand-total: root.period-total;
+                    uncategorized: root.period-uncategorized;
+                    entered: root.period-entered;
+                    total: root.period-count;
+                    prev => { root.period-prev(); }
+                    next => { root.period-next(); }
+                    current => { root.period-current(); }
+                    set-mode(e) => { root.period-set-mode(e); }
+                    set-rounding(r) => { root.period-set-rounding(r); }
+                    toggle-cell(c, a, d, e) => { root.period-toggle-cell(c, a, d, e); }
+                    reset => { root.dialog = "reset"; }
+                    copy(t) => { root.copy-text(t); }
+                    toggle-location(d) => { root.toggle-location(d); }
+                }
+                if root.screen != "activity" && root.screen != "period": Rectangle {
                     vertical-stretch: 1;
                     Text {
                         text: "This screen arrives in a later step.";
@@ -342,6 +383,24 @@ export component AppWindow inherits Window {
                 spacing: 8px;
                 Button { text: "Cancel"; clicked => { root.close-dialog(); } }
                 Button { text: "Insert break"; kind: "primary"; clicked => { root.confirm-break(); } }
+            }
+        }
+
+        if root.dialog == "reset": Dialog {
+            title: "Clear " + root.period-entered + " ticks?";
+            panel-width: 420px;
+            close => { root.close-dialog(); }
+            Text {
+                text: "Every cell of this period goes back to not entered. You can undo it right after.";
+                color: Theme.text;
+                font-size: 13px;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                alignment: end;
+                spacing: 8px;
+                Button { text: "Keep them"; clicked => { root.close-dialog(); } }
+                Button { text: "Clear ticks"; kind: "danger"; clicked => { root.period-reset-confirmed(); } }
             }
         }
 

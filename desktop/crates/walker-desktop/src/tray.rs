@@ -144,3 +144,12 @@ pub fn remove() {
     TRAY.with_borrow_mut(|t| *t = None);
     CTRL.with_borrow_mut(|c| *c = None);
 }
+
+/// Refresh the window (after the local HTTP API changed something).
+pub fn refresh() {
+    CTRL.with_borrow(|c| {
+        if let Some(c) = c {
+            c.refresh();
+        }
+    });
+}

@@ -27,6 +27,14 @@ All notable changes to Walker are documented here. Format loosely follows
   code and activity in one gesture, with likely codes first and the reference catalog after.
   Closing the window keeps Walker in the notification area, whose icon shows the Timer and offers
   Start/Stop, Open and Quit. Ctrl+Enter, Ctrl+K, Ctrl+1…5 and F1 (the shortcut list) work everywhere.
+- **Native version: the Timesheet period and the T&E script.** Review by code (to the minute, virtual
+  codes kept) and Enter in the Timesheet system (virtual codes merged into their real code, in the
+  T&E grid order, optional quarter-hour rounding with the real value on hover, a tick per cell, the
+  code number visible and copyable, progress, and Clear ticks that asks first and can be undone).
+  Off days shrink to a thin bar, absences are hatched, day totals show at top and bottom, and time
+  left uncategorized is named rather than silently missing. An optional local API on `127.0.0.1`
+  (port 8000 by default) answers the four routes the T&E filling script calls, with the same JSON,
+  so the script works unchanged against the native version.
 
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you

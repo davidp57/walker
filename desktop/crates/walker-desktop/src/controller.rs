@@ -5,7 +5,7 @@ use std::rc::Rc;
 
 use slint::ComponentHandle;
 use walker_core::chrono::{Duration, Local, NaiveDate, NaiveDateTime};
-use walker_core::store::{Entry, EntryPatch, NewEntry, Store, TimerTarget, WorkLocation};
+use walker_core::store::{ChecklistMark, Entry, EntryPatch, NewEntry, Store, TimerTarget, WorkLocation};
 use walker_core::time::{format_clock, format_stopwatch, parse_military_clock};
 use walker_core::timer::elapsed_seconds;
 
@@ -26,10 +26,12 @@ enum PickTarget {
 /// One step that can be undone.
 pub enum Undo {
     Entries { removed: Vec<Entry>, created: Vec<i64>, updated: Vec<Entry> },
+    Marks { on: NaiveDate, marks: Vec<ChecklistMark> },
 }
 
 struct UiState {
     week: NaiveDate,
+    period_on: NaiveDate,
     pick_target: PickTarget,
     break_entry: Option<i64>,
     undo: Option<Undo>,
@@ -52,6 +54,7 @@ impl Ctrl {
             ui: ui.as_weak(),
             state: RefCell::new(UiState {
                 week: views::week_start(now().date()),
+                period_on: now().date(),
                 pick_target: PickTarget::Timer,
                 break_entry: None,
                 undo: None,
@@ -131,6 +134,21 @@ impl Ctrl {
         ui.set_week_total(ss(view.week_total));
         ui.set_uncategorized(views::uncategorized_count(&store, n.date())?);
         ui.set_blocks(model(views::switch_blocks(&store, n)?));
+        if ui.get_screen() == "period" {
+            let enter = settings.pref_str("period_mode") == "enter";
+            let rounding = settings.pref_bool("enter_rounding");
+            let on = self.state.borrow().period_on;
+            let p = views::period(&store, on, enter, rounding, n.date())?;
+            ui.set_period_enter(enter);
+            ui.set_period_rounding(rounding);
+            ui.set_period_label(ss(p.label));
+            ui.set_period_days(model(p.days));
+            ui.set_period_rows(model(p.rows));
+            ui.set_period_total(ss(p.total));
+            ui.set_period_uncategorized(ss(p.uncategorized));
+            ui.set_period_entered(p.entered);
+            ui.set_period_count(p.count);
+        }
         self.refresh_timer(&store, n)?;
         self.state.borrow_mut().last_minute = minute_of(n);
         Ok(())
@@ -418,11 +436,25 @@ impl Ctrl {
     fn undo(self: &Rc<Self>) {
         let undo = self.state.borrow_mut().undo.take();
         self.dismiss_toast();
-        if let Some(Undo::Entries { removed, created, updated }) = undo
-            && self.act(|s| s.restore_entries(&removed, &created, &updated)).is_some()
-        {
+        let done = match undo {
+            Some(Undo::Entries { removed, created, updated }) => {
+                self.act(|s| s.restore_entries(&removed, &created, &updated)).is_some()
+            }
+            Some(Undo::Marks { on, marks }) => self.act(|s| s.restore_marks(on, &marks)).is_some(),
+            None => false,
+        };
+        if done {
             self.toast("Undone.", false, None);
         }
+    }
+
+    fn shift_period(self: &Rc<Self>, direction: i64) {
+        let scheme = self.store.borrow().settings().map(|s| s.period_scheme).unwrap_or_default();
+        let on = self.state.borrow().period_on;
+        let (start, end) = walker_core::period::period_bounds(scheme, on);
+        self.state.borrow_mut().period_on =
+            if direction < 0 { start - Duration::days(1) } else { end + Duration::days(1) };
+        self.refresh();
     }
 
     fn navigate(self: &Rc<Self>, screen: &str) {
@@ -527,6 +559,41 @@ impl Ctrl {
         on!(on_confirm_break, |me| me.confirm_break());
         on!(on_close_dialog, |me| me.ui().set_dialog(ss("")));
         on!(on_undo, |me| me.undo());
+        on!(on_period_prev, |me| me.shift_period(-1));
+        on!(on_period_next, |me| me.shift_period(1));
+        on!(on_period_current, |me| {
+            me.state.borrow_mut().period_on = now().date();
+            me.refresh();
+        });
+        on!(on_period_set_mode, |me, enter| {
+            me.act(|s| {
+                s.set_view_preferences(&serde_json::json!({ "period_mode": if enter { "enter" } else { "review" } }))
+            });
+        });
+        on!(on_period_set_rounding, |me, r| {
+            me.act(|s| s.set_view_preferences(&serde_json::json!({ "enter_rounding": r })));
+        });
+        on!(on_period_toggle_cell, |me, code, activity, date, entered| {
+            if let Ok(day) = NaiveDate::parse_from_str(&date, "%Y-%m-%d") {
+                let on = me.state.borrow().period_on;
+                use walker_core::chrono::Datelike;
+                me.act(|s| s.set_mark(on, i64::from(code), &activity, day.day(), entered));
+            }
+        });
+        on!(on_period_reset_confirmed, |me| {
+            me.ui().set_dialog(ss(""));
+            let on = me.state.borrow().period_on;
+            if let Some(marks) = me.act(|s| s.reset_checklist(on)) {
+                let n = marks.len();
+                me.toast(&format!("{n} ticks cleared."), false, Some(Undo::Marks { on, marks }));
+            }
+        });
+        on!(on_copy_text, |me, text| {
+            match arboard::Clipboard::new().and_then(|mut c| c.set_text(text.to_string())) {
+                Ok(()) => me.toast(&format!("Copied {text}"), false, None),
+                Err(e) => me.toast(&format!("Could not copy: {e}"), true, None),
+            }
+        });
         on!(on_dismiss_toast, |me| me.dismiss_toast());
     }
 }

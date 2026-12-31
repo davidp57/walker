@@ -12,7 +12,7 @@ use walker_core::search::normalize_for_search;
 use walker_core::store::{Code, Settings, Store, WorkLocation};
 use walker_core::time::{format_clock, format_duration};
 
-use crate::{DayGroup, EntryRow, PickRow, SwitchBlock};
+use crate::{DayGroup, EntryRow, GridCell, GridDay, GridRow, PickRow, SwitchBlock};
 
 pub fn color(hex: &str) -> Color {
     let h = hex.trim_start_matches('#');
@@ -263,4 +263,157 @@ pub fn pick_rows(
         }
     }
     Ok(rows)
+}
+
+pub struct PeriodView {
+    pub label: String,
+    pub days: Vec<GridDay>,
+    pub rows: Vec<GridRow>,
+    pub total: String,
+    pub uncategorized: String,
+    pub entered: i32,
+    pub count: i32,
+}
+
+/// The Timesheet period grid: Review (own codes, to the minute) or Enter (resolved to real codes,
+/// in the Timesheet system's order, with ticks and optional quarter-hour rounding).
+pub fn period(
+    store: &Store,
+    on: NaiveDate,
+    enter: bool,
+    rounding: bool,
+    today: NaiveDate,
+) -> walker_core::store::Result<PeriodView> {
+    use walker_core::enter_order::{OrderKey, compare_timesheet_order};
+    use walker_core::rounding::round_quarter_hour_carry;
+
+    let settings = store.settings()?;
+    let (grid, resolved) = store.period_grid(on)?;
+    let codes: HashMap<i64, Code> = store.codes()?.into_iter().map(|c| (c.id, c)).collect();
+    let dates = walker_core::period::days(grid.start, grid.end);
+    let explicit: HashMap<NaiveDate, WorkLocation> = store.work_locations(grid.start, grid.end)?.into_iter().collect();
+    let checklist = if enter { Some(store.checklist(on)?) } else { None };
+
+    let mut rows = if enter { resolved.rows } else { grid.rows };
+    let key = |r: &walker_core::period::PeriodRow| codes.get(&r.code_id);
+    if enter {
+        rows.sort_by(|a, b| {
+            let (ca, cb) = (key(a), key(b));
+            let k = |c: Option<&Code>, r: &walker_core::period::PeriodRow| {
+                (
+                    c.and_then(|c| c.code_type.clone()),
+                    c.and_then(|c| c.customer.clone()),
+                    c.map(|c| c.label.clone()).unwrap_or_default(),
+                    r.activity.clone(),
+                )
+            };
+            let (ka, kb) = (k(ca, a), k(cb, b));
+            compare_timesheet_order(
+                &OrderKey { code_type: ka.0.as_deref(), customer: ka.1.as_deref(), label: &ka.2, activity: &ka.3 },
+                &OrderKey { code_type: kb.0.as_deref(), customer: kb.1.as_deref(), label: &kb.2, activity: &kb.3 },
+            )
+        });
+    } else {
+        rows.sort_by(|a, b| {
+            let name = |r: &walker_core::period::PeriodRow| key(r).map(|c| c.name.to_lowercase()).unwrap_or_default();
+            name(a).cmp(&name(b)).then(a.activity.cmp(&b.activity))
+        });
+    }
+
+    // Per day, the displayed value of each row (rounded with carry in Enter, if asked).
+    let real = |r: &walker_core::period::PeriodRow, d: NaiveDate| r.minutes_by_day.get(&d.day()).copied().unwrap_or(0);
+    let mut shown: Vec<Vec<i32>> = rows.iter().map(|r| dates.iter().map(|d| real(r, *d)).collect()).collect();
+    if enter && rounding {
+        for (j, d) in dates.iter().enumerate() {
+            let column: Vec<i32> = rows.iter().map(|r| real(r, *d)).collect();
+            for (i, v) in round_quarter_hour_carry(&column).into_iter().enumerate() {
+                shown[i][j] = v;
+            }
+        }
+    }
+
+    let mut grid_rows = Vec::new();
+    let (mut entered, mut count) = (0, 0);
+    for (i, r) in rows.iter().enumerate() {
+        let code = key(r);
+        let mut cells = Vec::new();
+        let (mut row_entered, mut row_count) = (0, 0);
+        for (j, d) in dates.iter().enumerate() {
+            let minutes = real(r, *d);
+            let ticked = checklist.as_ref().is_some_and(|c| {
+                c.items
+                    .iter()
+                    .any(|it| it.code_id == r.code_id && it.activity == r.activity && it.day == d.day() && it.entered)
+            });
+            if minutes > 0 {
+                row_count += 1;
+                if ticked {
+                    row_entered += 1;
+                }
+            }
+            cells.push(GridCell {
+                text: ss(walker_core::time::format_cell(shown[i][j])),
+                real: ss(walker_core::time::format_cell(minutes)),
+                has: minutes > 0,
+                entered: ticked,
+                manual: r.manual_by_day.get(&d.day()).copied().unwrap_or(false),
+            });
+        }
+        entered += row_entered;
+        count += row_count;
+        grid_rows.push(GridRow {
+            code_id: r.code_id as i32,
+            activity: ss(&r.activity),
+            name: ss(code.map(|c| c.name.as_str()).unwrap_or("(deleted code)")),
+            number: ss(code.map(|c| c.number.as_str()).unwrap_or("")),
+            label: ss(code.map(|c| c.label.as_str()).unwrap_or("")),
+            color: code.map_or(Color::default(), |c| color(&c.color)),
+            total: ss(format_duration(shown[i].iter().sum())),
+            entered: row_entered,
+            count: row_count,
+            cells: model(cells),
+        });
+    }
+
+    let days = dates
+        .iter()
+        .enumerate()
+        .map(|(j, d)| {
+            let real_total: i32 = rows.iter().map(|r| real(r, *d)).sum();
+            let shown_total: i32 = shown.iter().map(|s| s[j]).sum();
+            let rostered = settings.workdays[d.weekday().num_days_from_sunday() as usize];
+            GridDay {
+                date: ss(d.format("%Y-%m-%d").to_string()),
+                num: ss(format!("{:02}", d.day())),
+                wd: ss(d.format("%a").to_string().to_uppercase()),
+                worked: rostered || real_total > 0,
+                absence: ss(settings.absences.iter().find(|(a, _)| a == d).map(|(_, r)| r.as_str()).unwrap_or("")),
+                today: *d == today,
+                total: ss(walker_core::time::format_cell(shown_total)),
+                real_total: ss(walker_core::time::format_cell(real_total)),
+                location: ss(location_of(*d, &settings, &explicit).map_or("", |l| l.as_str())),
+            }
+        })
+        .collect();
+    let unc: i32 = grid.uncategorized_by_day.values().sum();
+    let uncategorized = if unc > 0 {
+        let list: Vec<String> = grid.uncategorized_by_day.keys().map(|d| d.to_string()).collect();
+        format!(
+            "{} tracked without a code or an activity is left out of this grid (days {}). Categorize it in Activity.",
+            format_duration(unc),
+            list.join(", ")
+        )
+    } else {
+        String::new()
+    };
+    let grand: i32 = shown.iter().flatten().sum();
+    Ok(PeriodView {
+        label: format!("{} – {}", grid.start.format("%d %b"), grid.end.format("%d %b %Y")),
+        days,
+        rows: grid_rows,
+        total: format_duration(grand),
+        uncategorized,
+        entered,
+        count,
+    })
 }

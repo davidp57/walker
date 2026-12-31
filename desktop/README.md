@@ -42,6 +42,23 @@ $env:WALKER_IMPORT_TEST_DB = "C:\path\to\a\copy\walker.db"
 cargo test -p walker-core --test store -- --ignored --nocapture
 ```
 
+## Local API (for the T&E script)
+
+When enabled (default), Walker serves a small JSON API on `127.0.0.1` only, port 8000 by default
+(Settings). It answers what the T&E filling script calls, with the server version's JSON:
+
+| Route | Use |
+|---|---|
+| `GET /api/period/{date}` | The period grid by code |
+| `GET /api/period/{date}/checklist` | The checklist, resolved to real codes |
+| `PATCH /api/period/{date}/checklist` | Tick or untick one cell |
+| `DELETE /api/period/{date}/checklist` | Clear the period's ticks |
+| `GET /api/codes` | The codes, with resolved number, label and activities |
+| `GET /api/health` | Liveness |
+
+If the server version already runs on the same port, the native API does not start and Walker says so.
+`cargo run -p walker-core --example serve -- <db> <port>` serves a database without the window.
+
 ## Quality gate
 
 Run before every push — all clean (CI: `.github/workflows/desktop.yml`):
