@@ -21,6 +21,23 @@ cargo build --release -p walker-desktop # target\release\walker.exe
 `walker.exe --snapshot out.png` renders one frame of the window to a PNG and exits (used for visual
 checks and documentation).
 
+## Data
+
+| Path | Content |
+|---|---|
+| `%APPDATA%\Walker Native\walker.db` | The native database (override the folder with `WALKER_DATA_DIR`). |
+| `%APPDATA%\Walker Native\backups\` | The backup copy of the server database taken before the import. |
+
+On first launch, when the native database is empty, Walker imports the server version's
+`%APPDATA%\Walker\walker.db` **once**. It opens it read-only, copies it with `VACUUM INTO` to the
+backups folder, and reads only that copy. `WALKER_IMPORT_SOURCE` points the import elsewhere
+(`none` disables it). To check an import against a copy of a real database:
+
+```powershell
+$env:WALKER_IMPORT_TEST_DB = "C:\path\to\a\copy\walker.db"
+cargo test -p walker-core --test store -- --ignored --nocapture
+```
+
 ## Quality gate
 
 Run before every push — all clean (CI: `.github/workflows/desktop.yml`):

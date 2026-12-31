@@ -11,6 +11,7 @@ export component AppWindow inherits Window {
     default-font-size: 14px;
     in property <string> version;
     in property <string> period;
+    in property <string> notice;
 
     VerticalLayout {
         alignment: center;
@@ -30,6 +31,14 @@ export component AppWindow inherits Window {
             font-size: 11px;
             color: #818897;
             horizontal-alignment: center;
+        }
+
+        Text {
+            text: root.notice;
+            font-size: 12px;
+            color: #b7bdc8;
+            horizontal-alignment: center;
+            wrap: word-wrap;
         }
     }
 }
