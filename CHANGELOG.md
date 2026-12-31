@@ -35,6 +35,15 @@ All notable changes to Walker are documented here. Format loosely follows
   left uncategorized is named rather than silently missing. An optional local API on `127.0.0.1`
   (port 8000 by default) answers the four routes the T&E filling script calls, with the same JSON,
   so the script works unchanged against the native version.
+- **Native version: Code catalog, Tasks, Settings.** The catalog lists your codes with their time to
+  date, filters them, edits real and virtual codes (a palette of 64 colours, activities typed one per
+  line), retires and restores them, and deletes them only once their entries are moved to another
+  code or deleted with them; importing the Timesheet system's catalog says which file is expected and
+  can treat it as complete. Tasks come as a list (finished ones hidden by default) or a board whose
+  cards move between states with buttons, start a Timer in one click, roll recurring tasks forward on
+  completion, and use a plain-text description. Settings cover the work rhythm, period scheme, theme,
+  density, likely-code and Switch-block counts, task states, absences, the home-working days and
+  yearly allowance, start with Windows, the local API, and where the data lives.
 
 - **Change only the activity from the Timer chip** (BIZ-094). Changing the activity of the running
   work meant opening the full code picker and finding, among a couple of hundred codes, the one you

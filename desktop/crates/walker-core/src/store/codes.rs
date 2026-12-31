@@ -154,6 +154,14 @@ impl Store {
         self.codes()?.into_iter().find(|c| c.id == id).ok_or_else(|| Error::NotFound(format!("Code {id}")))
     }
 
+    /// All-time completed minutes per code (the code itself, virtual codes apart).
+    pub fn code_minutes(&self) -> Result<std::collections::HashMap<i64, i64>> {
+        let mut stmt = self.conn.prepare(
+            "SELECT code_id, SUM(end_minute - start_minute) FROM entries WHERE code_id IS NOT NULL AND end_minute IS NOT NULL GROUP BY code_id",
+        )?;
+        Ok(stmt.query_map([], |r| Ok((r.get(0)?, r.get(1)?)))?.collect::<rusqlite::Result<_>>()?)
+    }
+
     /// The codes as the habit ranking sees them.
     pub fn rankable_codes(&self) -> Result<Vec<RankableCode>> {
         Ok(self

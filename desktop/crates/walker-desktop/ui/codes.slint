@@ -1,0 +1,319 @@
+import { ScrollView, TextEdit, CheckBox } from "std-widgets.slint";
+import { Theme } from "theme.slint";
+import { Button, Chip, Dialog, Dot, Eyebrow, Field } from "widgets.slint";
+import { CodeItem } from "types.slint";
+
+export global CatalogApi {
+    in property <[CodeItem]> codes;
+    in-out property <string> filter;
+    in-out property <bool> show-retired;
+    in property <string> summary;
+    callback refresh();
+    callback new-code();
+    callback new-virtual();
+    callback edit(int);
+    callback set-obsolete(int, bool);
+    callback delete(int);
+    callback open-import();
+
+    // Code editor
+    in-out property <bool> ed-virtual;
+    in-out property <int> ed-id;
+    in-out property <string> ed-number;
+    in-out property <string> ed-label;
+    in-out property <string> ed-name;
+    in-out property <int> ed-color;
+    in-out property <string> ed-activities;
+    in property <string> ed-backing;
+    in property <[color]> palette;
+    callback pick-backing();
+    callback save();
+
+    // Delete blocked by entries
+    in property <string> blocking-text;
+    in property <string> reassign-target;
+    callback pick-reassign();
+    callback reassign();
+    callback delete-entries();
+
+    // Import
+    in-out property <string> import-path;
+    in-out property <bool> import-complete;
+    in property <string> import-result;
+    callback browse();
+    callback run-import();
+}
+
+component CodeLine inherits Rectangle {
+    in property <CodeItem> c;
+    in property <bool> zebra;
+    height: Theme.row-h + 8px;
+    background: ta.has-hover ? Theme.hover : (zebra ? Theme.panel : transparent);
+    opacity: c.obsolete ? 0.6 : 1;
+    ta := TouchArea { }
+    Rectangle { x: 0; width: 3px; background: c.color; }
+    HorizontalLayout {
+        padding-left: 16px;
+        padding-right: 10px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 3;
+            HorizontalLayout {
+                spacing: 8px;
+                Text {
+                    text: c.name;
+                    color: Theme.text-hi;
+                    font-size: 14px;
+                    font-weight: 600;
+                    overflow: elide;
+                }
+                if c.virtual: Text { text: "virtual → " + c.backing; color: Theme.accent; font-size: 12px; vertical-alignment: center; overflow: elide; }
+                if c.obsolete: Text { text: "retired"; color: Theme.text-lo; font-family: Theme.mono; font-size: 11px; vertical-alignment: center; }
+                if c.missing: Text { text: "missing from the last full catalog"; color: Theme.amber; font-size: 12px; vertical-alignment: center; }
+            }
+            Text {
+                text: c.label + (c.customer != "" ? "  ·  " + c.customer : "") + (c.type != "" ? "  ·  type " + c.type : "");
+                color: Theme.text-mid;
+                font-size: 12px;
+                overflow: elide;
+            }
+        }
+        Text {
+            width: 150px;
+            text: c.number;
+            font-family: Theme.mono;
+            font-size: 12px;
+            color: Theme.text;
+            vertical-alignment: center;
+        }
+        Text {
+            horizontal-stretch: 2;
+            text: c.activity-count == 0 ? "no activity" : c.activities;
+            color: Theme.text-mid;
+            font-size: 12px;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+        Text {
+            width: 64px;
+            text: c.total;
+            font-family: Theme.mono;
+            font-size: 12px;
+            color: Theme.text-hi;
+            horizontal-alignment: right;
+            vertical-alignment: center;
+        }
+        HorizontalLayout {
+            spacing: 4px;
+            width: 230px;
+            alignment: end;
+            VerticalLayout { alignment: center; Button { text: "Edit"; kind: "quiet"; h: 28px; clicked => { CatalogApi.edit(c.id); } } }
+            VerticalLayout {
+                alignment: center;
+                Button {
+                    text: c.obsolete ? "Restore" : "Retire";
+                    kind: "quiet";
+                    h: 28px;
+                    tooltip: c.obsolete ? "Offer it in pickers again" : "Hide it from pickers; past entries keep it";
+                    clicked => { CatalogApi.set-obsolete(c.id, !c.obsolete); }
+                }
+            }
+            VerticalLayout { alignment: center; Button { text: "Delete"; kind: "quiet"; h: 28px; clicked => { CatalogApi.delete(c.id); } } }
+        }
+    }
+}
+
+export component CatalogScreen inherits Rectangle {
+    VerticalLayout {
+        padding-left: 30px;
+        padding-right: 30px;
+        padding-top: 22px;
+        spacing: 14px;
+        HorizontalLayout {
+            spacing: 10px;
+            Text {
+                text: "Code catalog";
+                font-family: Theme.slab;
+                font-size: 24px;
+                font-weight: 600;
+                color: Theme.text-hi;
+                vertical-alignment: center;
+            }
+            Text {
+                text: CatalogApi.summary;
+                font-family: Theme.mono;
+                font-size: 12px;
+                color: Theme.text-mid;
+                vertical-alignment: center;
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Button { text: "Import catalog…"; clicked => { CatalogApi.open-import(); } }
+            Button { text: "+ Virtual code"; clicked => { CatalogApi.new-virtual(); } }
+            Button { text: "+ Code"; kind: "primary"; clicked => { CatalogApi.new-code(); } }
+        }
+        HorizontalLayout {
+            spacing: 12px;
+            Field {
+                width: 360px;
+                text <=> CatalogApi.filter;
+                placeholder: "Filter by number, name, label or activity";
+                label: "Filter codes";
+                edited => { CatalogApi.refresh(); }
+            }
+            CheckBox {
+                text: "Show retired codes";
+                checked <=> CatalogApi.show-retired;
+                toggled => { CatalogApi.refresh(); }
+            }
+            Rectangle { horizontal-stretch: 1; }
+            Text {
+                text: "Total = all time tracked on the code itself.";
+                color: Theme.text-lo;
+                font-size: 12px;
+                vertical-alignment: center;
+            }
+        }
+        Rectangle {
+            vertical-stretch: 1;
+            background: Theme.panel;
+            border-radius: Theme.radius-lg;
+            border-width: 1px;
+            border-color: Theme.line;
+            clip: true;
+            ScrollView {
+                VerticalLayout {
+                    alignment: start;
+                    if CatalogApi.codes.length == 0: Text {
+                        height: 120px;
+                        text: "No code yet. Import the Timesheet system's catalog, then add the codes you charge to.";
+                        color: Theme.text-lo;
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                    }
+                    for c[i] in CatalogApi.codes: CodeLine { c: c; zebra: mod(i, 2) == 1; }
+                }
+            }
+        }
+        Rectangle { height: 16px; }
+    }
+}
+
+export component CodeEditor inherits Dialog {
+    title: CatalogApi.ed-id == 0 ? (CatalogApi.ed-virtual ? "New virtual code" : "New code") : "Edit code";
+    panel-width: 560px;
+    if !CatalogApi.ed-virtual: GridLayout {
+        spacing: 8px;
+        Row {
+            Text { text: "Number"; color: Theme.text; vertical-alignment: center; }
+            Field { mono: true; text <=> CatalogApi.ed-number; placeholder: "N9/6015238/020"; label: "Code number"; init => { self.focus-input(); } }
+        }
+        Row {
+            Text { text: "Technical label"; color: Theme.text; vertical-alignment: center; }
+            Field { text <=> CatalogApi.ed-label; placeholder: "MNT - PAP V4"; label: "Technical label"; }
+        }
+        Row {
+            Text { text: "Project name"; color: Theme.text; vertical-alignment: center; }
+            Field { text <=> CatalogApi.ed-name; placeholder: "Defaults to the label"; label: "Project name"; }
+        }
+    }
+    if CatalogApi.ed-virtual: GridLayout {
+        spacing: 8px;
+        Row {
+            Text { text: "Name"; color: Theme.text; vertical-alignment: center; }
+            Field { text <=> CatalogApi.ed-name; placeholder: "e.g. workday-contact-information"; label: "Virtual code name"; init => { self.focus-input(); } }
+        }
+        Row {
+            Text { text: "Real code"; color: Theme.text; vertical-alignment: center; }
+            Chip {
+                text: CatalogApi.ed-backing != "" ? CatalogApi.ed-backing : "Pick the real code…";
+                attention: CatalogApi.ed-backing == "";
+                clicked => { CatalogApi.pick-backing(); }
+            }
+        }
+    }
+    Eyebrow { text: "COLOUR"; }
+    Rectangle {
+        height: 4 * 27px;
+        for p[i] in CatalogApi.palette: Rectangle {
+            x: mod(i, 16) * 27px;
+            y: floor(i / 16) * 27px;
+            width: 22px;
+            height: 22px;
+            border-radius: 11px;
+            background: p;
+            border-width: i == CatalogApi.ed-color ? 3px : 0;
+            border-color: Theme.text-hi;
+            accessible-role: button;
+            accessible-label: "Colour " + (i + 1);
+            accessible-item-selected: i == CatalogApi.ed-color;
+            TouchArea { mouse-cursor: pointer; clicked => { CatalogApi.ed-color = i; } }
+        }
+    }
+    if !CatalogApi.ed-virtual: Eyebrow { text: "ACTIVITIES — ONE PER LINE: CODE LABEL"; }
+    if !CatalogApi.ed-virtual: TextEdit {
+        height: 140px;
+        text <=> CatalogApi.ed-activities;
+        font-size: 13px;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: "Cancel"; clicked => { root.close(); } }
+        Button { text: "Save"; kind: "primary"; clicked => { CatalogApi.save(); } }
+    }
+}
+
+export component BlockingDialog inherits Dialog {
+    title: "This code is still in use";
+    panel-width: 520px;
+    Text { text: CatalogApi.blocking-text; color: Theme.text; font-size: 13px; wrap: word-wrap; }
+    HorizontalLayout {
+        spacing: 8px;
+        Text { text: "Move them to"; color: Theme.text; vertical-alignment: center; }
+        Chip {
+            text: CatalogApi.reassign-target != "" ? CatalogApi.reassign-target : "Pick a code and activity…";
+            attention: CatalogApi.reassign-target == "";
+            clicked => { CatalogApi.pick-reassign(); }
+        }
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: "Cancel"; clicked => { root.close(); } }
+        Button { text: "Delete the entries too"; kind: "danger"; clicked => { CatalogApi.delete-entries(); } }
+        Button { text: "Move, then delete the code"; kind: "primary"; enabled: CatalogApi.reassign-target != ""; clicked => { CatalogApi.reassign(); } }
+    }
+}
+
+export component ImportDialog inherits Dialog {
+    title: "Import the Timesheet system's catalog";
+    panel-width: 600px;
+    Text {
+        text: "A CSV export, one line per code × activity. Accepted headers:\ncode_number,code_label,code_name,customer,code_type,activity_code,activity_label\ncode_number,code_label,code_name,activity_code,activity_label\nor no header: code_number,code_label,activity_code,activity_label.";
+        color: Theme.text;
+        font-size: 12px;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        spacing: 8px;
+        Field { text <=> CatalogApi.import-path; placeholder: "Path to the .csv file"; label: "Catalog file"; mono: true; }
+        Button { text: "Browse…"; clicked => { CatalogApi.browse(); } }
+    }
+    CheckBox {
+        text: "This file is the complete catalog: remove reference codes it omits and flag my codes it omits";
+        checked <=> CatalogApi.import-complete;
+    }
+    if CatalogApi.import-result != "": Text {
+        text: CatalogApi.import-result;
+        color: Theme.text-hi;
+        font-size: 13px;
+        wrap: word-wrap;
+    }
+    HorizontalLayout {
+        alignment: end;
+        spacing: 8px;
+        Button { text: "Close"; clicked => { root.close(); } }
+        Button { text: "Import"; kind: "primary"; enabled: CatalogApi.import-path != ""; clicked => { CatalogApi.run-import(); } }
+    }
+}
